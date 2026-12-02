@@ -6,6 +6,7 @@ static cubemind::Result result;
 extern "C" {
 unsigned char* solver_input(){return input.data();}
 int solver_run(int size,int dfs,int nodes,int depth,int ms){
+ result=cubemind::Result{};
  if(size<2||size>3||nodes<1||nodes>20000||depth<0||depth>12||ms<1||ms>10000)return 6;
  cubemind::Cube cube(size);auto state=cube.initial();int counts[6]={};
  for(size_t i=0;i<state.size();++i){int c=input[i];if(c>5)return 6;state[i].color=c;++counts[c];}

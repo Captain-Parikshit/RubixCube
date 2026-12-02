@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import {loadWasm,solve} from "../src/engine/bridge.mjs";
+import {solved,applyMoves,isSolved} from "../src/puzzles/cube.mjs";
+const wasm=await loadWasm(fs.readFileSync("public/wasm/core.wasm"));
+assert.equal(wasm.cubemind_version(),1);
+assert.equal(wasm.cubemind_add(2,3),5);
+for(const size of [2,3]){
+ assert.deepEqual(solve(wasm,solved(size)).moves,[]);
+ for(const sequence of [["R"],["U2"],["F'"],["R","U"]]){
+  const state=applyMoves(solved(size),sequence);
+  const result=solve(wasm,state,{depth:2});
+  assert.equal(result.status,"solved");
+  assert.ok(isSolved(applyMoves(state,result.moves)));
+ }
+ assert.equal(solve(wasm,applyMoves(solved(size),["R"]),{depth:0}).status,"depth_limit");
+ assert.equal(solve(wasm,applyMoves(solved(size),["R"]),{nodes:1}).status,"node_limit");
+ assert.equal(wasm.solver_run(4,0,10,2,100),6);
+ assert.equal(wasm.solver_length(),0);
+}
+console.log("WASM integration checks passed");

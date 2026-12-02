@@ -2,4 +2,4 @@
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p public/wasm
-em++ engine/src/core.cpp -Iengine/include -O2 --no-entry -s EXPORTED_FUNCTIONS='["_cubemind_version","_cubemind_add"]' -s STANDALONE_WASM=1 -o public/wasm/core.wasm
+em++ engine/src/core.cpp engine/src/solver.cpp -Iengine/include -std=c++17 -O2 --no-entry -s STANDALONE_WASM=1 -s ALLOW_MEMORY_GROWTH=1 -s EXPORTED_FUNCTIONS='["_cubemind_version","_cubemind_add","_solver_input","_solver_run","_solver_length","_solver_move","_solver_visited","_solver_expanded","_solver_ms"]' -o public/wasm/core.wasm

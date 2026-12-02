@@ -1,2 +1,10 @@
-self.onmessage=async()=>{try{const response=await fetch(import.meta.env.BASE_URL+"wasm/core.wasm");if(!response.ok)throw new Error("WASM not built");const {instance}=await WebAssembly.instantiate(await response.arrayBuffer(),{});const add=instance.exports.cubemind_add as (a:number,b:number)=>number;self.postMessage({status:"ok",result:add(2,3)});}catch(error){self.postMessage({status:"error",message:String(error)});}};
+import {loadWasm,solve} from "./bridge.mjs";
+let engine:ReturnType<typeof loadWasm>|undefined;
+self.onmessage=async(event)=>{
+ try{
+  engine??=fetch(import.meta.env.BASE_URL+"wasm/core.wasm").then(r=>{if(!r.ok)throw Error("WASM not built");return r.arrayBuffer();}).then(loadWasm);
+  const wasm=await engine;
+  self.postMessage(solve(wasm,event.data.state,event.data.options));
+ }catch(error){engine=undefined;self.postMessage({status:"error",message:String(error)});}
+};
 export {};

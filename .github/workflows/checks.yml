@@ -37,4 +37,4 @@ jobs:
         run: |
           source /tmp/emsdk/emsdk_env.sh
           bash scripts/build-wasm.sh
-          node --input-type=module -e 'import fs from "node:fs"; const {instance}=await WebAssembly.instantiate(fs.readFileSync("public/wasm/core.wasm"),{}); if(instance.exports.cubemind_version()!==1 || instance.exports.cubemind_add(2,3)!==5) throw Error("WASM smoke test failed");'
+          node tests/wasm.integration.mjs
