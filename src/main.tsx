@@ -1,17 +1,57 @@
-import React,{useState} from "react";
+import {useState,useEffect,useReducer,useRef} from "react";
 import {createRoot} from "react-dom/client";
 import {Canvas} from "@react-three/fiber";
 import {OrbitControls} from "@react-three/drei";
 import {puzzles,algorithms} from "./puzzles/registry";
+import {solved,applyMove,applyMoves,scramble,isSolved,materialColors,faces} from "./puzzles/cube.mjs";
 import "./style.css";
-function Cube({size}:{size:number}) {
- const pieces=[];
+type State=ReturnType<typeof solved>;
+type History={state:State;past:State[];future:State[];notation:string[]};
+type Action={type:"move";move:string}|{type:"scramble";moves:string[]}|{type:"undo"|"redo"|"reset"};
+function initial(size:number):History{return {state:solved(size),past:[],future:[],notation:[]};}
+function reducer(h:History,a:Action):History{
+ switch(a.type){
+ case "move":return {...h,state:applyMove(h.state,a.move),past:[...h.past,h.state],future:[],notation:[]};
+ case "scramble":return {...h,state:applyMoves(h.state,a.moves),past:[...h.past,h.state],future:[],notation:a.moves};
+ case "undo":return h.past.length?{state:h.past[h.past.length-1],past:h.past.slice(0,-1),future:[h.state,...h.future],notation:[]}:h;
+ case "redo":return h.future.length?{state:h.future[0],past:[...h.past,h.state],future:h.future.slice(1),notation:[]}:h;
+ case "reset":return initial(h.state.size);
+ }
+}
+function Cube({state}:{state:State}) {
+ const size=state.size,pieces=[];
  for(let x=0;x<size;x++)for(let y=0;y<size;y++)for(let z=0;z<size;z++){
  if(x!==0&&x!==size-1&&y!==0&&y!==size-1&&z!==0&&z!==size-1)continue;
- const colors=[x===size-1?"#d22":"#171717",x===0?"#f80":"#171717",y===size-1?"#fff":"#171717",y===0?"#ed0":"#171717",z===size-1?"#0b5":"#171717",z===0?"#26f":"#171717"];
+ const colors=materialColors(state,x,y,z);
  pieces.push(<mesh key={x+","+y+","+z} position={[(x-(size-1)/2)*1.02,(y-(size-1)/2)*1.02,(z-(size-1)/2)*1.02]}><boxGeometry args={[.96,.96,.96]}/>{colors.map((color,i)=><meshStandardMaterial key={i} attach={"material-"+i} color={color}/>)}</mesh>);
  }
  return <group scale={3/size}>{pieces}</group>;
+}
+function Workspace({size,quality}:{size:number;quality:string}){
+ const [h,dispatch]=useReducer(reducer,size,initial);
+ const [length,setLength]=useState(10);
+ const [wide,setWide]=useState(false);
+ const viewport=useRef<HTMLDivElement>(null);
+ const [error,setError]=useState("");
+ async function fullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await viewport.current?.requestFullscreen();}catch(e){setError(String(e));}}
+ useEffect(()=>{
+ const handler=(e:KeyboardEvent)=>{
+ if(e.repeat||e.metaKey||e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement||e.target instanceof HTMLTextAreaElement||(e.target instanceof HTMLElement&&e.target.isContentEditable))return;
+ const k=e.key.toUpperCase();
+ if(e.ctrlKey&&(k==="Z"||k==="Y")){e.preventDefault();dispatch({type:k==="Y"||e.shiftKey?"redo":"undo"});return;}
+ if(e.ctrlKey)return;
+ if(k==="M"&&!e.altKey){e.preventDefault();void fullscreen();return;}
+ if(faces.includes(k)){e.preventDefault();dispatch({type:"move",move:k+(wide&&size>=4?"w":"")+(e.altKey?"2":e.shiftKey?"'":"")});}
+ };
+ window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler);
+ },[size,wide]);
+ return <><div ref={viewport} className="viewport"><Canvas camera={{position:[6,5,7],fov:45}} dpr={quality==="Low"?1:quality==="High"?[1,2]:[1,1.5]}><ambientLight intensity={1.5}/><directionalLight position={[5,8,6]} intensity={2}/><Cube state={h.state}/><OrbitControls enablePan={false}/></Canvas><button className="expand" onClick={()=>void fullscreen()}>Full screen / exit</button></div>
+ <p role="status">{isSolved(h.state)?"Solved":"Scrambled"} · {h.past.length} actions</p>
+ <div className="controls"><label>Scramble length <input type="number" min={1} max={100} value={length} onChange={e=>setLength(Number(e.target.value))}/></label><button disabled={!Number.isInteger(length)||length<1||length>100} onClick={()=>dispatch({type:"scramble",moves:scramble(size,length)})}>Scramble</button><button disabled={!h.past.length} onClick={()=>dispatch({type:"undo"})}>Undo</button><button disabled={!h.future.length} onClick={()=>dispatch({type:"redo"})}>Redo</button><button onClick={()=>dispatch({type:"reset"})}>Reset</button></div>
+ {h.notation.length>0&&<p className="notation">{h.notation.join(" ")}</p>}
+ {size>=4&&<label><input type="checkbox" checked={wide} onChange={e=>setWide(e.target.checked)}/> Wide turns</label>}
+ <div className="moves">{faces.map(f=><div key={f}>{["","'","2"].map(s=>{const move=f+(wide&&size>=4?"w":"")+s;return <button key={s} onClick={()=>dispatch({type:"move",move})}>{move}</button>})}</div>)}</div>
+ <p>Keyboard: R L U D F B · Shift for inverse · Alt for 180° · Ctrl+Z/Y · M for full screen. Drag to orbit the camera.</p>{error&&<p role="alert">{error}</p>}</>;
 }
 function App(){
  const [section,setSection]=useState("solver");
@@ -19,6 +59,6 @@ function App(){
  const [quality,setQuality]=useState("Medium");
  const puzzle=puzzles.find(p=>p.id===id)!;
  function changeSection(s:string){setSection(s);setId(s==="solver"?"cube3":"cube4");}
- return <main><header><h1>CubeMind</h1><span>Twisty puzzle algorithm lab</span></header><nav><button onClick={()=>changeSection("solver")} aria-pressed={section==="solver"}>Cube Solver</button><button onClick={()=>changeSection("advanced")} aria-pressed={section==="advanced"}>Advanced Cube</button></nav><div className="workspace"><section><label>Puzzle <select value={id} onChange={e=>setId(e.target.value)}>{puzzles.filter(p=>p.section===section).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><div className="viewport">{puzzle.size>0?<Canvas camera={{position:[6,5,7],fov:45}} dpr={quality==="Low"?1:quality==="High"?[1,2]:[1,1.5]}><ambientLight intensity={1.5}/><directionalLight position={[5,8,6]} intensity={2}/><Cube size={puzzle.size}/><OrbitControls enablePan={false}/></Canvas>:<p>Geometry implementation pending.</p>}</div><label>Graphics quality <select value={quality} onChange={e=>setQuality(e.target.value)}>{["Low","Medium","High"].map(q=><option key={q}>{q}</option>)}</select></label></section><aside><h2>{puzzle.name}</h2><h3>Planned algorithms</h3>{algorithms(id).map(a=><div className="algorithm" key={a}>{a}<small>Pending</small></div>)}<p>Phase 1: solved-state geometry preview. Scrambling and solving are not enabled yet.</p></aside></div></main>;
+ return <main><header><h1>CubeMind</h1><span>Twisty puzzle algorithm lab</span></header><nav><button onClick={()=>changeSection("solver")} aria-pressed={section==="solver"}>Cube Solver</button><button onClick={()=>changeSection("advanced")} aria-pressed={section==="advanced"}>Advanced Cube</button></nav><div className="workspace"><section><label>Puzzle <select value={id} onChange={e=>setId(e.target.value)}>{puzzles.filter(p=>p.section===section).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>{puzzle.size>0?<Workspace key={id} size={puzzle.size} quality={quality}/>:<p>Geometry implementation pending.</p>}<label>Graphics quality <select value={quality} onChange={e=>setQuality(e.target.value)}>{["Low","Medium","High"].map(q=><option key={q}>{q}</option>)}</select></label></section><aside><h2>{puzzle.name}</h2><h3>Planned algorithms</h3>{algorithms(id).map(a=><div className="algorithm" key={a}>{a}<small>Pending</small></div>)}<p>State-driven cube preview. Solver integration and animated turns are pending.</p></aside></div></main>;
 }
 createRoot(document.getElementById("root")!).render(<App/>);
