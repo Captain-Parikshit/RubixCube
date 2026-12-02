@@ -9,6 +9,17 @@ int main(){
   for(auto& t:tables.distances)std::cerr<<t.size()<<" ";return 2;
  }
  if(tables.lowerBound(c)!=0)return 3;
+ if(tables.combined[0].size()!=2187*495||tables.combined[1].size()!=2048*495)return 7;
+ for(int g=0;g<2;++g)if(std::count(tables.combined[g].begin(),tables.combined[g].end(),255)!=0)return 8;
+ auto stateCheck=goal;
+ for(int i=0;i<200;++i){
+  auto p=cubemind::phaseCoordinates(cube,stateCheck);int m=(i*13+i/7)%18;
+  auto next=cube.apply(stateCheck,m);auto q=cubemind::phaseCoordinates(cube,next);
+  int a[]={p.twist,p.flip,p.slice},b[]={q.twist,q.flip,q.slice};
+  for(int g=0;g<3;++g)if(tables.transitions[g][tables.indices[g].at(a[g])][m]!=tables.indices[g].at(b[g]))return 9;
+  if(tables.lowerBound(q)>tables.lowerBound(p)+1)return 10;
+  stateCheck=std::move(next);
+ }
  for(int a=0;a<18;++a){
   auto one=cube.apply(goal,a);auto q=cubemind::phaseCoordinates(cube,one);
   if(tables.lowerBound(q)>1)return 4;

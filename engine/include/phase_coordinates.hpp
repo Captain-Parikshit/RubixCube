@@ -35,18 +35,34 @@ inline PhaseCoordinates phaseCoordinates(const Cube& cube,const Cube::State& sta
 }
 struct PhasePruning {
  std::array<std::unordered_map<int,int>,3> distances;
+ std::array<std::unordered_map<int,int>,3> indices;
+ std::array<std::vector<std::array<int,18>>,3> transitions;
+ std::array<std::vector<unsigned char>,2> combined;
  PhasePruning(){
   Cube cube(3);
   auto coord=[](PhaseCoordinates c,int i){return i==0?c.twist:i==1?c.flip:c.slice;};
   for(int i=0;i<3;++i){
    auto& table=distances[i];std::deque<Cube::State> queue;
    auto goal=cube.initial();table.emplace(coord(phaseCoordinates(cube,goal),i),0);queue.push_back(std::move(goal));
+   indices[i].emplace(coord(phaseCoordinates(cube,queue.front()),i),0);transitions[i].push_back({});
    while(!queue.empty()){
     auto state=std::move(queue.front());queue.pop_front();
     int d=table.at(coord(phaseCoordinates(cube,state),i));
     for(int m=0;m<18;++m){
      auto next=cube.apply(state,m);int key=coord(phaseCoordinates(cube,next),i);
-     if(table.emplace(key,d+1).second)queue.push_back(std::move(next));
+     if(table.emplace(key,d+1).second){indices[i].emplace(key,int(indices[i].size()));transitions[i].push_back({});queue.push_back(std::move(next));}
+     transitions[i][indices[i].at(coord(phaseCoordinates(cube,state),i))][m]=indices[i].at(key);
+    }
+   }
+  }
+  for(int g=0;g<2;++g){
+   int n=int(indices[2].size());auto& d=combined[g];
+   d.assign(indices[g].size()*n,255);d[0]=0;std::deque<int> q{0};
+   while(!q.empty()){
+    int k=q.front();q.pop_front();
+    for(int m=0;m<18;++m){
+     int next=transitions[g][k/n][m]*n+transitions[2][k%n][m];
+     if(d[next]==255){d[next]=d[k]+1;q.push_back(next);}
     }
    }
   }
@@ -54,6 +70,7 @@ struct PhasePruning {
  size_t lowerBound(PhaseCoordinates c)const{
   size_t h=0;int keys[]={c.twist,c.flip,c.slice};
   for(int i=0;i<3;++i){auto it=distances[i].find(keys[i]);if(it!=distances[i].end())h=std::max(h,size_t(it->second));}
+  for(int g=0;g<2;++g){auto a=indices[g].find(keys[g]),b=indices[2].find(c.slice);if(a!=indices[g].end()&&b!=indices[2].end()){auto d=combined[g][a->second*indices[2].size()+b->second];if(d!=255)h=std::max(h,size_t(d));}}
   return h;
  }
 };
