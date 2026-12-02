@@ -2,3 +2,5 @@
 .viewport{position:relative;overflow:hidden}.viewport:fullscreen{width:100%;height:100%;margin:0;border-radius:0}.expand{position:absolute;right:12px;top:12px;font-size:12px}.controls,.moves,.moves>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.moves{margin:16px 0}.moves>div{padding:4px;border:1px solid #42536b;border-radius:8px}.moves button{min-width:42px;padding:8px}input[type=number]{width:75px;background:#24334a;color:white;border:1px solid #42536b;border-radius:6px;padding:8px}button:disabled{opacity:.45;cursor:not-allowed}.notation{overflow-wrap:anywhere;font-family:monospace}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
 
 .benchmark{margin-top:1rem}.benchmark-scroll{overflow-x:auto}.benchmark table{border-collapse:collapse;width:100%;font-size:.85rem}.benchmark th,.benchmark td{padding:.5rem;text-align:left;border-bottom:1px solid #64748b;white-space:nowrap}.benchmark button{margin-right:.5rem}
+
+.benchmark-bar{display:grid;grid-template-columns:10rem 1fr;gap:.5rem;align-items:center}.benchmark-bar meter{width:100%}

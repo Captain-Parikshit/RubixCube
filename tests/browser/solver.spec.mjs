@@ -83,3 +83,14 @@ test("experimental two-phase solver applies a verified solution",async({page})=>
  await page.getByRole("button",{name:"Apply solution"}).click();
  await expect(status(page)).toContainText("Solved");
 });
+
+test("comparison completes, exports and resets on cube changes",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:"Compare algorithms",exact:true}).click();
+ await expect(page.getByText("7 / 7 solved",{exact:true})).toBeVisible({timeout:60000});
+ const download=page.waitForEvent("download");
+ await page.getByRole("button",{name:"Export benchmark CSV"}).click();
+ expect((await download).suggestedFilename()).toBe("cubemind-benchmark.csv");
+ await page.getByRole("button",{name:"R",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Export benchmark CSV"})).toHaveCount(0);
+});
