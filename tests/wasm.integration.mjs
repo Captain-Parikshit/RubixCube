@@ -60,3 +60,12 @@ for(const size of [2,3]){
  assert.equal(solve(wasm,state,{algorithm:"idastar",depth:2}).status,"depth_limit");
  assert.equal(solve(wasm,state,{algorithm:"idastar",depth:3,nodes:1}).status,"node_limit");
 }
+
+for(const moves of [[],["R"],["R","U","F"],["U","R2","D","F2","L2","U2"]]){
+ const state=applyMoves(solved(3),moves);
+ const r=solve(wasm,state,{algorithm:"twophase",depth:24,nodes:500000,ms:15000});
+ assert.equal(r.status,"solved");
+ assert.ok(isSolved(applyMoves(state,r.moves)));
+}
+assert.equal(solve(wasm,solved(2),{algorithm:"twophase"}).status,"invalid");
+assert.equal(solve(wasm,applyMoves(solved(3),["R"]),{algorithm:"twophase",nodes:1,depth:24}).status,"node_limit");

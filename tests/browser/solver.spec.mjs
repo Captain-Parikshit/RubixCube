@@ -72,3 +72,14 @@ test("IDA* solves and applies a two-move scramble",async({page})=>{
  await page.getByRole("button",{name:"Apply solution"}).click();
  await expect(status(page)).toContainText("Solved");
 });
+
+test("experimental two-phase solver applies a verified solution",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:"R",exact:true}).click();
+ await page.getByRole("button",{name:"U",exact:true}).click();
+ await page.getByRole("combobox",{name:"Algorithm"}).selectOption("twophase");
+ await page.getByRole("button",{name:"Solve current state"}).click();
+ await expect(page.getByText("Verified solution",{exact:true})).toBeVisible({timeout:60000});
+ await page.getByRole("button",{name:"Apply solution"}).click();
+ await expect(status(page)).toContainText("Solved");
+});

@@ -23,12 +23,12 @@ export async function loadWasm(loader,options={}){
 export function solve(wasm,state,{dfs=false,algorithm=dfs?"dfs":"bfs",nodes=20000,depth=5,ms=3000}={}){
  const input=encode(state);
  new Uint8Array(wasm.memory.buffer,wasm.solver_input(),input.length).set(input);
- const code=wasm.solver_run(state.size,({bfs:0,dfs:1,iddfs:2,bidirectional:3,astar:4,idastar:5}[algorithm]??-1),nodes,depth,ms);
+ const code=wasm.solver_run(state.size,({bfs:0,dfs:1,iddfs:2,bidirectional:3,astar:4,idastar:5,twophase:6}[algorithm]??-1),nodes,depth,ms);
  const status=["solved","timeout","node_limit","depth_limit","exhausted","unknown","invalid"][code]??"unknown";
  const moves=[];
  if(status==="solved"){
   const length=wasm.solver_length();
-  if(!Number.isInteger(length)||length<0||length>12)throw Error("Invalid solution length");
+  if(!Number.isInteger(length)||length<0||length>(algorithm==="twophase"?30:12))throw Error("Invalid solution length");
   for(let i=0;i<length;i++){
    const m=wasm.solver_move(i);
    if(!Number.isInteger(m)||m<0||m>=18)throw Error("Invalid solver move");
