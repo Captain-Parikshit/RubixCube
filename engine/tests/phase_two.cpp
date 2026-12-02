@@ -22,6 +22,8 @@ int main(){
   for(size_t j=0;j<moves.size();++j){
    auto two=cube.apply(one,moves[j]);auto q=cubemind::phaseTwoCoordinates(cube,two);
    if(tables.lowerBound(q)>2)return 6;
+   if(tables.advance(tables.encode(p),j)!=tables.encode(q))return 10;
+   if(tables.rankedBound(tables.encode(q))!=tables.lowerBound(q))return 11;
    for(int g=0;g<3;++g)for(size_t i=0;i<q.values[g].size();++i)
     if(q.values[g][i]!=p.values[g][tables.transitions[g][j][i]])return 7;
   }

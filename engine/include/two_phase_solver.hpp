@@ -9,22 +9,21 @@ inline Result phaseTwoSearch(const Cube& cube,const Cube::State& start,const Pha
  auto finish=[&](const char* status){r.status=status;r.ms=elapsed();return r;};
  auto goal=phaseCoordinates(cube,cube.initial()),c=phaseCoordinates(cube,start);
  if(c.twist!=goal.twist||c.flip!=goal.flip||c.slice!=goal.slice)return finish("invalid");
- auto moves=phaseTwoMoves();auto initial=phaseTwoCoordinates(cube,start);
- size_t bound=tables.lowerBound(initial),nextBound;
+ auto moves=phaseTwoMoves();auto initial=tables.encode(phaseTwoCoordinates(cube,start));
+ size_t bound=tables.rankedBound(initial),nextBound;
  constexpr size_t inf=std::numeric_limits<size_t>::max();
- auto visit=[&](auto&& self,const Permutations& p,size_t depth,int lastFace)->int{
+ auto visit=[&](auto&& self,const PhaseTwoPruning::Ranked& p,size_t depth,int lastFace)->int{
   if(elapsed()>=lim.milliseconds)return 1;
   if(r.visited>=lim.nodes)return 2;
-  ++r.visited;size_t h=tables.lowerBound(p),score=depth+h;
+  ++r.visited;size_t h=tables.rankedBound(p),score=depth+h;
   if(score>bound){nextBound=std::min(nextBound,score);return 3;}
-  if(h==0){r.moves=path;return 0;}
+  if(p==PhaseTwoPruning::Ranked{0,0,0}){r.moves=path;return 0;}
   if(depth>=lim.depth){nextBound=std::min(nextBound,depth+1);return 3;}
   ++r.expanded;
   for(size_t j=0;j<moves.size();++j){
    int m=moves[j],face=m/3;
    if(face==lastFace||(lastFace>=0&&face/2==lastFace/2&&face<lastFace))continue;
-   Permutations next=p;
-   for(int g=0;g<3;++g)for(size_t i=0;i<p.values[g].size();++i)next.values[g][i]=p.values[g][tables.transitions[g][j][i]];
+   auto next=tables.advance(p,j);
    path.push_back(m);int code=self(self,next,depth+1,face);path.pop_back();
    if(code<=2)return code;
   }

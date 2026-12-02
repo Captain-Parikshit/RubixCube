@@ -49,6 +49,8 @@ struct PhaseTwoPruning{
  std::array<std::vector<int>,3> distances;
  std::array<std::vector<unsigned char>,2> combined;
  std::array<std::vector<std::vector<int>>,3> transitions;
+ using Ranked=std::array<int,3>;
+ std::array<std::vector<std::array<int,10>>,3> ranks;
  PhaseTwoPruning(){
   Cube cube(3);auto goal=cube.initial();auto moves=phaseTwoMoves();
   for(int m:moves){
@@ -68,10 +70,9 @@ struct PhaseTwoPruning{
    }
   }
   // Joint permutation/slice distances capture interactions missed by separate tables.
-  std::array<std::vector<std::vector<int>>,3> ranks;
   for(int g=0;g<3;++g){
    int n=g==2?4:8,count=g==2?24:40320;
-   ranks[g].resize(count,std::vector<int>(moves.size()));
+   ranks[g].resize(count);
    for(int r=0;r<count;++r){
     auto p=permutationUnrank(r,n);
     for(size_t j=0;j<moves.size();++j){
@@ -91,6 +92,18 @@ struct PhaseTwoPruning{
     }
    }
   }
+ }
+ Ranked encode(const Permutations& p)const{
+  return {permutationRank(p.values[0]),permutationRank(p.values[1]),permutationRank(p.values[2])};
+ }
+ Ranked advance(const Ranked& p,size_t j)const{
+  return {ranks[0][p[0]][j],ranks[1][p[1]][j],ranks[2][p[2]][j]};
+ }
+ size_t rankedBound(const Ranked& p)const{
+  size_t h=0;
+  for(int g=0;g<3;++g){int d=distances[g][p[g]];if(d>=0)h=std::max(h,size_t(d));}
+  for(int g=0;g<2;++g){auto d=combined[g][p[g]*24+p[2]];if(d!=255)h=std::max(h,size_t(d));}
+  return h;
  }
  size_t lowerBound(const Permutations& p)const{
   size_t h=0;for(int g=0;g<3;++g){int d=distances[g].at(permutationRank(p.values[g]));if(d>=0)h=std::max(h,size_t(d));}for(int g=0;g<2;++g){auto d=combined[g].at(permutationRank(p.values[g])*24+permutationRank(p.values[2]));if(d!=255)h=std::max(h,size_t(d));}return h;
