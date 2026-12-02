@@ -50,3 +50,14 @@ test("solution playback completes and remains undoable",async({page})=>{
  await expect(status(page)).toContainText("Scrambled");
  await expect(page.getByText(/Playback 2 \/ 2/)).toHaveCount(0);
 });
+
+test("IDDFS solves a two-move scramble",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:"R",exact:true}).click();
+ await page.getByRole("button",{name:"U",exact:true}).click();
+ await page.getByRole("combobox",{name:"Algorithm"}).selectOption("iddfs");
+ await page.getByRole("button",{name:"Solve current state"}).click();
+ await expect(page.getByText("Verified solution",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Apply solution"}).click();
+ await expect(status(page)).toContainText("Solved");
+});

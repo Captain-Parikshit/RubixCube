@@ -20,10 +20,10 @@ export async function loadWasm(loader,options={}){
  for(const name of ["cubemind_version","cubemind_add","solver_input","solver_run","solver_length","solver_move","solver_visited","solver_expanded","solver_ms"])api[name]=module["_"+name];
  return api;
 }
-export function solve(wasm,state,{dfs=false,nodes=20000,depth=5,ms=3000}={}){
+export function solve(wasm,state,{dfs=false,algorithm=dfs?"dfs":"bfs",nodes=20000,depth=5,ms=3000}={}){
  const input=encode(state);
  new Uint8Array(wasm.memory.buffer,wasm.solver_input(),input.length).set(input);
- const code=wasm.solver_run(state.size,Number(dfs),nodes,depth,ms);
+ const code=wasm.solver_run(state.size,({bfs:0,dfs:1,iddfs:2}[algorithm]??-1),nodes,depth,ms);
  const status=["solved","timeout","node_limit","depth_limit","exhausted","unknown","invalid"][code]??"unknown";
  const moves=[];
  if(status==="solved"){

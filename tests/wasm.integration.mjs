@@ -19,3 +19,13 @@ for(const size of [2,3]){
  assert.equal(wasm.solver_length(),0);
 }
 console.log("WASM integration checks passed");
+
+for(const size of [2,3]){
+ const state=applyMoves(solved(size),["R","U"]);
+ const result=solve(wasm,state,{algorithm:"iddfs",depth:2});
+ assert.equal(result.status,"solved");
+ assert.equal(result.moves.length,2);
+ assert.ok(isSolved(applyMoves(state,result.moves)));
+ assert.equal(solve(wasm,state,{algorithm:"iddfs",depth:1}).status,"depth_limit");
+ assert.equal(solve(wasm,state,{algorithm:"iddfs",nodes:1}).status,"node_limit");
+}
