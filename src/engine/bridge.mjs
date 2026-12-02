@@ -23,7 +23,7 @@ export async function loadWasm(loader,options={}){
 export function solve(wasm,state,{dfs=false,algorithm=dfs?"dfs":"bfs",nodes=20000,depth=5,ms=3000}={}){
  const input=encode(state);
  new Uint8Array(wasm.memory.buffer,wasm.solver_input(),input.length).set(input);
- const code=wasm.solver_run(state.size,({bfs:0,dfs:1,iddfs:2}[algorithm]??-1),nodes,depth,ms);
+ const code=wasm.solver_run(state.size,({bfs:0,dfs:1,iddfs:2,bidirectional:3}[algorithm]??-1),nodes,depth,ms);
  const status=["solved","timeout","node_limit","depth_limit","exhausted","unknown","invalid"][code]??"unknown";
  const moves=[];
  if(status==="solved"){

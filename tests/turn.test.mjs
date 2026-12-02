@@ -13,7 +13,7 @@ test("visual rotation agrees with logical sticker transforms",()=>{
     p[a]=Math.round(x*cos-y*sin+c);p[b]=Math.round(x*sin+y*cos+c);
     n[a]=Math.round(na*cos-nb*sin)||0;n[b]=Math.round(na*sin+nb*cos)||0;
    }
-   assert.deepEqual(p,next.stickers[i].p,move);assert.deepEqual(n,next.stickers[i].n.map(v=>v||0),move);
+   assert.deepEqual(p.map(v=>v||0),next.stickers[i].p.map(v=>v||0),move);assert.deepEqual(n,next.stickers[i].n.map(v=>v||0),move);
   }
  }
 });
