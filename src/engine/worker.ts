@@ -1,0 +1,2 @@
+self.onmessage=async()=>{try{const response=await fetch(import.meta.env.BASE_URL+"wasm/core.wasm");if(!response.ok)throw new Error("WASM not built");const {instance}=await WebAssembly.instantiate(await response.arrayBuffer(),{});const add=instance.exports.cubemind_add as (a:number,b:number)=>number;self.postMessage({status:"ok",result:add(2,3)});}catch(error){self.postMessage({status:"error",message:String(error)});}};
+export {};
