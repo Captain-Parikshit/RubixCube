@@ -21,5 +21,6 @@ int main(){
  if(!check({0,6,12,3},false))return 8;
  auto limited=cubemind::twoPhaseSolve(cube,s,first,second,{1,20,10000});
  if(limited.visited>1||limited.status!="node_limit")return 9;
+ for(int i=0;i<18;++i){auto t=cube.apply(goal,i);auto q=cubemind::twoPhaseSolve(cube,t,first,second,{200000,20,10000});if(q.status!="solved")return 10;for(int m:q.moves)t=cube.apply(t,m);if(!cube.solved(t))return 11;}
  std::cout<<"Two phase solver checks passed\n";
 }

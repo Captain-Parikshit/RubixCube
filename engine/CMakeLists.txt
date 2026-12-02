@@ -42,3 +42,6 @@ add_test(NAME phase_two_test COMMAND phase_two_test)
 add_executable(two_phase_solver_test tests/two_phase_solver.cpp)
 target_link_libraries(two_phase_solver_test PRIVATE cubemind)
 add_test(NAME two_phase_solver_test COMMAND two_phase_solver_test)
+
+add_executable(deep_benchmark tests/deep_benchmark.cpp)
+target_link_libraries(deep_benchmark PRIVATE cubemind)
