@@ -18,6 +18,8 @@ int main(){
   int a[]={p.twist,p.flip,p.slice},b[]={q.twist,q.flip,q.slice};
   for(int g=0;g<3;++g)if(tables.transitions[g][tables.indices[g].at(a[g])][m]!=tables.indices[g].at(b[g]))return 9;
   if(tables.lowerBound(q)>tables.lowerBound(p)+1)return 10;
+  if(tables.advance(tables.encode(p),m)!=tables.encode(q))return 11;
+  if(tables.indexedBound(tables.encode(q))!=tables.lowerBound(q))return 12;
   stateCheck=std::move(next);
  }
  for(int a=0;a<18;++a){

@@ -49,16 +49,16 @@ inline Result twoPhaseSolve(const Cube& cube,const Cube::State& start,const Phas
  auto finish=[&](const char* status){r.status=status;r.ms=elapsed();return r;};
  if(cube.size!=3)return finish("invalid");
  if(!lim.nodes)return finish("node_limit");
- auto goal=phaseCoordinates(cube,cube.initial());
+ auto initial=first.encode(phaseCoordinates(cube,start));
  size_t maxFirst=std::min(size_t(12),lim.depth);
- size_t bound=first.lowerBound(phaseCoordinates(cube,start));
- auto visit=[&](auto&& self,const Cube::State& state,size_t depth,int lastFace)->int{
+ size_t bound=first.indexedBound(initial);
+ auto visit=[&](auto&& self,const PhasePruning::Indexed& c,size_t depth,int lastFace)->int{
   if(elapsed()>=lim.milliseconds)return 1;
   if(r.visited>=lim.nodes)return 2;
   ++r.visited;
-  auto c=phaseCoordinates(cube,state);
-  if(depth+first.lowerBound(c)>bound)return 3;
-  if(c.twist==goal.twist&&c.flip==goal.flip&&c.slice==goal.slice){
+  if(depth+first.indexedBound(c)>bound)return 3;
+  if(c==PhasePruning::Indexed{0,0,0}){
+   auto state=start;for(int m:path)state=cube.apply(state,m);
    if(cube.solved(state)){r.moves=path;return 0;}
    // Limit each candidate so one difficult permutation cannot consume all nodes.
    size_t remaining=lim.nodes-r.visited;
@@ -75,13 +75,13 @@ inline Result twoPhaseSolve(const Cube& cube,const Cube::State& start,const Phas
   for(int m=0;m<18;++m){
    int face=m/3;
    if(face==lastFace||(lastFace>=0&&face/2==lastFace/2&&face<lastFace))continue;
-   path.push_back(m);int code=self(self,cube.apply(state,m),depth+1,face);path.pop_back();
+   path.push_back(m);int code=self(self,first.advance(c,m),depth+1,face);path.pop_back();
    if(code<=2)return code;
   }
   return 3;
  };
  for(;bound<=maxFirst;++bound){
-  int code=visit(visit,start,0,-1);
+  int code=visit(visit,initial,0,-1);
   if(code==0){auto state=start;for(int m:r.moves)state=cube.apply(state,m);if(!cube.solved(state)){r.moves.clear();return finish("invalid");}return finish("solved");}
   if(code==1)return finish("timeout");
   if(code==2)return finish("node_limit");

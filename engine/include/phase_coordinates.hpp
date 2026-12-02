@@ -67,6 +67,18 @@ struct PhasePruning {
    }
   }
  }
+ using Indexed=std::array<int,3>;
+ Indexed encode(PhaseCoordinates c)const{
+  return {indices[0].at(c.twist),indices[1].at(c.flip),indices[2].at(c.slice)};
+ }
+ Indexed advance(const Indexed& c,int m)const{
+  return {transitions[0][c[0]][m],transitions[1][c[1]][m],transitions[2][c[2]][m]};
+ }
+ size_t indexedBound(const Indexed& c)const{
+  size_t h=0,n=indices[2].size();
+  for(int g=0;g<2;++g){auto d=combined[g][c[g]*n+c[2]];if(d!=255)h=std::max(h,size_t(d));}
+  return h;
+ }
  size_t lowerBound(PhaseCoordinates c)const{
   size_t h=0;int keys[]={c.twist,c.flip,c.slice};
   for(int i=0;i<3;++i){auto it=distances[i].find(keys[i]);if(it!=distances[i].end())h=std::max(h,size_t(it->second));}
