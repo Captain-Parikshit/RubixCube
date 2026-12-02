@@ -41,19 +41,51 @@ inline Result phaseTwoSearch(const Cube& cube,const Cube::State& start,const Pha
  }
  return finish("depth_limit");
 }
-// Baseline sequential two-phase solver: first subgroup path, then restricted search.
-// Not a full multi-candidate Kociemba implementation.
+// Explore multiple subgroup entries under one shared resource budget.
 inline Result twoPhaseSolve(const Cube& cube,const Cube::State& start,const PhasePruning& first,const PhaseTwoPruning& second,Limits lim={}){
- if(cube.size!=3){Result r;r.status="invalid";return r;}
- auto a=phaseOneSearch(cube,start,first,lim);
- if(a.status!="solved")return a;
- auto state=start;for(int m:a.moves)state=cube.apply(state,m);
- if(cube.solved(state))return a;
- if(a.visited>=lim.nodes){a.status="node_limit";a.moves.clear();return a;}
- if(a.ms>=lim.milliseconds){a.status="timeout";a.moves.clear();return a;}
- auto b=phaseTwoSearch(cube,state,second,{lim.nodes-a.visited,lim.depth-a.moves.size(),lim.milliseconds-a.ms});
- b.visited+=a.visited;b.expanded+=a.expanded;b.ms+=a.ms;
- if(b.status=="solved")b.moves.insert(b.moves.begin(),a.moves.begin(),a.moves.end());
- return b;
+ using Clock=std::chrono::steady_clock;
+ auto begin=Clock::now();Result r;std::vector<int> path;
+ auto elapsed=[&](){return std::chrono::duration<double,std::milli>(Clock::now()-begin).count();};
+ auto finish=[&](const char* status){r.status=status;r.ms=elapsed();return r;};
+ if(cube.size!=3)return finish("invalid");
+ if(!lim.nodes)return finish("node_limit");
+ auto goal=phaseCoordinates(cube,cube.initial());
+ size_t maxFirst=std::min(size_t(12),lim.depth);
+ size_t bound=first.lowerBound(phaseCoordinates(cube,start));
+ auto visit=[&](auto&& self,const Cube::State& state,size_t depth,int lastFace)->int{
+  if(elapsed()>=lim.milliseconds)return 1;
+  if(r.visited>=lim.nodes)return 2;
+  ++r.visited;
+  auto c=phaseCoordinates(cube,state);
+  if(depth+first.lowerBound(c)>bound)return 3;
+  if(c.twist==goal.twist&&c.flip==goal.flip&&c.slice==goal.slice){
+   if(cube.solved(state)){r.moves=path;return 0;}
+   // Limit each candidate so one difficult permutation cannot consume all nodes.
+   size_t remaining=lim.nodes-r.visited;
+   if(!remaining)return 2;
+   size_t allowance=std::min(remaining,std::max(size_t(1000),lim.nodes/8));
+   auto q=phaseTwoSearch(cube,state,second,{allowance,lim.depth-depth,lim.milliseconds-elapsed()});
+   r.visited+=q.visited;r.expanded+=q.expanded;
+   if(q.status=="solved"){r.moves=path;r.moves.insert(r.moves.end(),q.moves.begin(),q.moves.end());return 0;}
+   if(q.status=="timeout")return 1;
+   if(r.visited>=lim.nodes)return 2;
+  }
+  if(depth==bound)return 3;
+  ++r.expanded;
+  for(int m=0;m<18;++m){
+   int face=m/3;
+   if(face==lastFace||(lastFace>=0&&face/2==lastFace/2&&face<lastFace))continue;
+   path.push_back(m);int code=self(self,cube.apply(state,m),depth+1,face);path.pop_back();
+   if(code<=2)return code;
+  }
+  return 3;
+ };
+ for(;bound<=maxFirst;++bound){
+  int code=visit(visit,start,0,-1);
+  if(code==0){auto state=start;for(int m:r.moves)state=cube.apply(state,m);if(!cube.solved(state)){r.moves.clear();return finish("invalid");}return finish("solved");}
+  if(code==1)return finish("timeout");
+  if(code==2)return finish("node_limit");
+ }
+ return finish("depth_limit");
 }
 }

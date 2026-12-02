@@ -17,5 +17,9 @@ int main(){
  auto s=cube.apply(goal,0);
  if(cubemind::phaseTwoSearch(cube,s,second).status!="invalid")return 5;
  if(cubemind::twoPhaseSolve(cube,s,first,second,{0,20,10000}).status!="node_limit")return 6;
+ if(!check({6,1,9,13,4,7,16,10},true))return 7;
+ if(!check({0,6,12,3},false))return 8;
+ auto limited=cubemind::twoPhaseSolve(cube,s,first,second,{1,20,10000});
+ if(limited.visited>1||limited.status!="node_limit")return 9;
  std::cout<<"Two phase solver checks passed\n";
 }
