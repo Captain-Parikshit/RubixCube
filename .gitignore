@@ -4,3 +4,5 @@ build/
 .env
 *.wasm.map
 .DS_Store
+
+public/wasm/core.mjs

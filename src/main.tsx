@@ -6,6 +6,7 @@ import {puzzles,algorithms} from "./puzzles/registry";
 import {solved,applyMove,applyMoves,scramble,isSolved,materialColors,faces} from "./puzzles/cube.mjs";
 import "./style.css";
 type State=ReturnType<typeof solved>;
+type SolverResult={status:string;moves?:string[];visited?:number;expanded?:number;ms?:number;message?:string};
 type History={state:State;past:State[];future:State[];notation:string[]};
 type Action={type:"move";move:string}|{type:"scramble";moves:string[]}|{type:"undo"|"redo"|"reset"};
 function initial(size:number):History{return {state:solved(size),past:[],future:[],notation:[]};}
@@ -33,6 +34,24 @@ function Workspace({size,quality}:{size:number;quality:string}){
  const [wide,setWide]=useState(false);
  const viewport=useRef<HTMLDivElement>(null);
  const [error,setError]=useState("");
+ const [dfs,setDfs]=useState(false);
+ const [depth,setDepth]=useState(3);
+ const [nodes,setNodes]=useState(20000);
+ const [ms,setMs]=useState(3000);
+ const [result,setResult]=useState<SolverResult|null>(null);
+ const [busy,setBusy]=useState(false);
+ const worker=useRef<Worker|null>(null);
+ const requestState=useRef<State|null>(null);
+ function cancel(){worker.current?.terminate();worker.current=null;setBusy(false);}
+ useEffect(()=>{cancel();setResult(null);requestState.current=null;return()=>{worker.current?.terminate();worker.current=null;};},[h.state]);
+ function start(){
+  cancel();setResult(null);setBusy(true);requestState.current=h.state;
+  const w=new Worker(new URL("./engine/worker.ts",import.meta.url),{type:"module"});worker.current=w;
+  w.onmessage=(e:MessageEvent<SolverResult>)=>{if(worker.current!==w)return;setResult(e.data);cancel();};
+  w.onerror=(e)=>{if(worker.current!==w)return;setResult({status:"error",message:e.message});cancel();};
+  w.postMessage({state:h.state,options:{dfs,depth,nodes,ms}});
+ }
+ const validLimits=Number.isInteger(depth)&&depth>=0&&depth<=12&&Number.isInteger(nodes)&&nodes>=1&&nodes<=20000&&Number.isInteger(ms)&&ms>=1&&ms<=10000;
  async function fullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await viewport.current?.requestFullscreen();}catch(e){setError(String(e));}}
  useEffect(()=>{
  const handler=(e:KeyboardEvent)=>{
@@ -51,6 +70,7 @@ function Workspace({size,quality}:{size:number;quality:string}){
  {h.notation.length>0&&<p className="notation">{h.notation.join(" ")}</p>}
  {size>=4&&<label><input type="checkbox" checked={wide} onChange={e=>setWide(e.target.checked)}/> Wide turns</label>}
  <div className="moves">{faces.map(f=><div key={f}>{["","'","2"].map(s=>{const move=f+(wide&&size>=4?"w":"")+s;return <button key={s} onClick={()=>dispatch({type:"move",move})}>{move}</button>})}</div>)}</div>
+ {size<=3&&<section className="solver-controls"><h3>Bounded state solver</h3><label>Algorithm <select value={dfs?"dfs":"bfs"} onChange={e=>setDfs(e.target.value==="dfs")}><option value="bfs">BFS</option><option value="dfs">DFS</option></select></label><label>Depth <input type="number" min={0} max={12} value={depth} onChange={e=>setDepth(Number(e.target.value))}/></label><label>Node limit <input type="number" min={1} max={20000} value={nodes} onChange={e=>setNodes(Number(e.target.value))}/></label><label>Time limit (ms) <input type="number" min={1} max={10000} value={ms} onChange={e=>setMs(Number(e.target.value))}/></label><button disabled={busy||!validLimits} onClick={start}>Solve current state</button><button disabled={!busy} onClick={()=>{cancel();setResult({status:"cancelled"});}}>Cancel</button>{busy&&<p role="status">Searching…</p>}{result&&requestState.current===h.state&&<div role="status"><p>{result.status==="solved"?"Verified solution":result.status} {result.message}</p>{result.moves&&<p>{result.moves.join(" ")||"Already solved"}</p>}{result.visited!==undefined&&<p>Visited: {result.visited} · Expanded: {result.expanded} · {result.ms?.toFixed(1)} ms</p>}{result.status==="solved"&&!!result.moves?.length&&<button onClick={()=>dispatch({type:"scramble",moves:result.moves!})}>Apply solution</button>}</div>}<p>Search is bounded; deep scrambles may exceed the limits.</p></section>}
  <p>Keyboard: R L U D F B · Shift for inverse · Alt for 180° · Ctrl+Z/Y · M for full screen. Drag to orbit the camera.</p>{error&&<p role="alert">{error}</p>}</>;
 }
 function App(){
@@ -59,6 +79,6 @@ function App(){
  const [quality,setQuality]=useState("Medium");
  const puzzle=puzzles.find(p=>p.id===id)!;
  function changeSection(s:string){setSection(s);setId(s==="solver"?"cube3":"cube4");}
- return <main><header><h1>CubeMind</h1><span>Twisty puzzle algorithm lab</span></header><nav><button onClick={()=>changeSection("solver")} aria-pressed={section==="solver"}>Cube Solver</button><button onClick={()=>changeSection("advanced")} aria-pressed={section==="advanced"}>Advanced Cube</button></nav><div className="workspace"><section><label>Puzzle <select value={id} onChange={e=>setId(e.target.value)}>{puzzles.filter(p=>p.section===section).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>{puzzle.size>0?<Workspace key={id} size={puzzle.size} quality={quality}/>:<p>Geometry implementation pending.</p>}<label>Graphics quality <select value={quality} onChange={e=>setQuality(e.target.value)}>{["Low","Medium","High"].map(q=><option key={q}>{q}</option>)}</select></label></section><aside><h2>{puzzle.name}</h2><h3>Planned algorithms</h3>{algorithms(id).map(a=><div className="algorithm" key={a}>{a}<small>Pending</small></div>)}<p>State-driven cube preview. Solver integration and animated turns are pending.</p></aside></div></main>;
+ return <main><header><h1>CubeMind</h1><span>Twisty puzzle algorithm lab</span></header><nav><button onClick={()=>changeSection("solver")} aria-pressed={section==="solver"}>Cube Solver</button><button onClick={()=>changeSection("advanced")} aria-pressed={section==="advanced"}>Advanced Cube</button></nav><div className="workspace"><section><label>Puzzle <select value={id} onChange={e=>setId(e.target.value)}>{puzzles.filter(p=>p.section===section).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>{puzzle.size>0?<Workspace key={id} size={puzzle.size} quality={quality}/>:<p>Geometry implementation pending.</p>}<label>Graphics quality <select value={quality} onChange={e=>setQuality(e.target.value)}>{["Low","Medium","High"].map(q=><option key={q}>{q}</option>)}</select></label></section><aside><h2>{puzzle.name}</h2><h3>Planned algorithms</h3>{algorithms(id).map(a=><div className="algorithm" key={a}>{a}<small>Pending</small></div>)}<p>State-driven cube preview. Bounded BFS/DFS available for 2×2 and 3×3. Other solvers and animated turns are pending.</p></aside></div></main>;
 }
 createRoot(document.getElementById("root")!).render(<App/>);

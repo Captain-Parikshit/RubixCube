@@ -11,20 +11,11 @@ export function encode(state){
  }
  return out;
 }
-export async function loadWasm(bytes){
- const module=await WebAssembly.compile(bytes);
- let exports;
- const imports={wasi_snapshot_preview1:{
-  clock_time_get:(_id,_precision,ptr)=>{new DataView(exports.memory.buffer).setBigUint64(ptr,BigInt(Math.floor(performance.now()*1e6)),true);return 0;},
-  proc_exit:code=>{throw Error("WASM exit "+code);},
-  fd_write:()=>8,
-  fd_close:()=>8,
-  fd_seek:()=>8
- }};
- const instance=await WebAssembly.instantiate(module,imports);
- exports=instance.exports;
- if(typeof exports._initialize==="function")exports._initialize();
- return exports;
+export async function loadWasm(loader,options={}){
+ const module=await loader(options);
+ const api={get memory(){return {buffer:module.HEAPU8.buffer};}};
+ for(const name of ["cubemind_version","cubemind_add","solver_input","solver_run","solver_length","solver_move","solver_visited","solver_expanded","solver_ms"])api[name]=module["_"+name];
+ return api;
 }
 export function solve(wasm,state,{dfs=false,nodes=20000,depth=5,ms=3000}={}){
  const input=encode(state);

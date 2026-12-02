@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
+import loader from "../public/wasm/core.mjs";
 import {loadWasm,solve} from "../src/engine/bridge.mjs";
 import {solved,applyMoves,isSolved} from "../src/puzzles/cube.mjs";
-const wasm=await loadWasm(fs.readFileSync("public/wasm/core.wasm"));
+const wasm=await loadWasm(loader);
 assert.equal(wasm.cubemind_version(),1);
 assert.equal(wasm.cubemind_add(2,3),5);
 for(const size of [2,3]){
