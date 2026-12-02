@@ -1,0 +1,25 @@
+#include "cube.hpp"
+#include "search.hpp"
+#include <array>
+static std::array<unsigned char,54> input;
+static cubemind::Result result;
+extern "C" {
+unsigned char* solver_input(){return input.data();}
+int solver_run(int size,int dfs,int nodes,int depth,int ms){
+ if(size<2||size>3||nodes<1||nodes>20000||depth<0||depth>12||ms<1||ms>10000)return 6;
+ cubemind::Cube cube(size);auto state=cube.initial();int counts[6]={};
+ for(size_t i=0;i<state.size();++i){int c=input[i];if(c>5)return 6;state[i].color=c;++counts[c];}
+ for(int c:counts)if(c!=size*size)return 6;
+ result=cubemind::search(cube,state,dfs!=0,{size_t(nodes),size_t(depth),double(ms)});
+ if(result.status=="solved")return 0;
+ if(result.status=="timeout")return 1;
+ if(result.status=="node_limit")return 2;
+ if(result.status=="depth_limit")return 3;
+ return 4;
+}
+int solver_length(){return int(result.moves.size());}
+int solver_move(int i){return i>=0&&size_t(i)<result.moves.size()?result.moves[i]:-1;}
+int solver_visited(){return int(result.visited);}
+int solver_expanded(){return int(result.expanded);}
+double solver_ms(){return result.ms;}
+}
