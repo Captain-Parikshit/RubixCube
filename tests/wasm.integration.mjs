@@ -7,7 +7,7 @@ assert.equal(wasm.cubemind_version(),1);
 assert.equal(wasm.cubemind_add(2,3),5);
 for(const size of [2,3]){
  assert.deepEqual(solve(wasm,solved(size)).moves,[]);
- for(const sequence of [["R"],["U2"],["F'"],["R","U"]]){
+ for(const sequence of [...["R","L","U","D","F","B"].flatMap(f=>["","2","'"].map(s=>[f+s])),["R","U"]]){
   const state=applyMoves(solved(size),sequence);
   const result=solve(wasm,state,{depth:2});
   assert.equal(result.status,"solved");
