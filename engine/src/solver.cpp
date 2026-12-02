@@ -3,6 +3,7 @@
 #include "iddfs.hpp"
 #include "bidirectional.hpp"
 #include "astar.hpp"
+#include "idastar.hpp"
 #include <array>
 static std::array<unsigned char,54> input;
 static cubemind::Result result;
@@ -10,12 +11,12 @@ extern "C" {
 unsigned char* solver_input(){return input.data();}
 int solver_run(int size,int dfs,int nodes,int depth,int ms){
  result=cubemind::Result{};
- if(dfs<0||dfs>4||size<2||size>3||nodes<1||nodes>20000||depth<0||depth>12||ms<1||ms>10000)return 6;
+ if(dfs<0||dfs>5||size<2||size>3||nodes<1||nodes>20000||depth<0||depth>12||ms<1||ms>10000)return 6;
  cubemind::Cube cube(size);auto state=cube.initial();int counts[6]={};
  for(size_t i=0;i<state.size();++i){int c=input[i];if(c>5)return 6;state[i].color=c;++counts[c];}
  for(int c:counts)if(c!=size*size)return 6;
  cubemind::Limits limits{size_t(nodes),size_t(depth),double(ms)};
- result=dfs==4?cubemind::astar(cube,state,limits):dfs==3?cubemind::bidirectional(cube,state,limits):dfs==2?cubemind::iddfs(cube,state,limits):cubemind::search(cube,state,dfs==1,limits);
+ result=dfs==5?cubemind::idastar(cube,state,limits):dfs==4?cubemind::astar(cube,state,limits):dfs==3?cubemind::bidirectional(cube,state,limits):dfs==2?cubemind::iddfs(cube,state,limits):cubemind::search(cube,state,dfs==1,limits);
  if(result.status=="solved")return 0;
  if(result.status=="timeout")return 1;
  if(result.status=="node_limit")return 2;
