@@ -1,5 +1,6 @@
 #pragma once
 #include "search.hpp"
+#include "pattern.hpp"
 #include <queue>
 #include <utility>
 namespace cubemind {
@@ -8,7 +9,7 @@ template<class Model> size_t heuristic(const Model& model,const typename Model::
  size_t wrong=0;
  for(const auto& s:state)if(s.n[s.color/2]!=(s.color%2?-1:1))++wrong;
  size_t capacity=4*model.size;
- return (wrong+capacity-1)/capacity;
+ return std::max((wrong+capacity-1)/capacity,patternHeuristic(model,state));
 }
 template<class Model> Result astar(const Model& model,const typename Model::State& start,Limits lim={}){
  using State=typename Model::State;using Clock=std::chrono::steady_clock;

@@ -15,3 +15,7 @@ add_test(NAME search_test COMMAND search_test)
 add_executable(cube_search_test tests/cube_search.cpp)
 target_link_libraries(cube_search_test PRIVATE cubemind)
 add_test(NAME cube_search_test COMMAND cube_search_test)
+
+add_executable(pattern_test tests/pattern.cpp)
+target_link_libraries(pattern_test PRIVATE cubemind)
+add_test(NAME pattern_test COMMAND pattern_test)
