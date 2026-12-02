@@ -21,6 +21,17 @@ jobs:
       - run: cmake -S engine -B build -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build --parallel 2
       - run: ctest --test-dir build --output-on-failure
+      - name: Deep scramble benchmark
+        run: |
+          mkdir -p benchmark-results
+          ./build/deep_benchmark 3 > benchmark-results/results.csv 2> benchmark-results/summary.txt
+          cat benchmark-results/summary.txt
+          cat benchmark-results/results.csv
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deep-scramble-benchmark
+          path: benchmark-results/
   wasm:
     runs-on: ubuntu-latest
     steps:

@@ -47,6 +47,7 @@ inline std::vector<int> permutationUnrank(int rank,int n){
 }
 struct PhaseTwoPruning{
  std::array<std::vector<int>,3> distances;
+ std::array<std::vector<unsigned char>,2> combined;
  std::array<std::vector<std::vector<int>>,3> transitions;
  PhaseTwoPruning(){
   Cube cube(3);auto goal=cube.initial();auto moves=phaseTwoMoves();
@@ -66,9 +67,33 @@ struct PhaseTwoPruning{
     }
    }
   }
+  // Joint permutation/slice distances capture interactions missed by separate tables.
+  std::array<std::vector<std::vector<int>>,3> ranks;
+  for(int g=0;g<3;++g){
+   int n=g==2?4:8,count=g==2?24:40320;
+   ranks[g].resize(count,std::vector<int>(moves.size()));
+   for(int r=0;r<count;++r){
+    auto p=permutationUnrank(r,n);
+    for(size_t j=0;j<moves.size();++j){
+     std::vector<int> next(n);for(int i=0;i<n;++i)next[i]=p[transitions[g][j][i]];
+     ranks[g][r][j]=permutationRank(next);
+    }
+   }
+  }
+  for(int g=0;g<2;++g){
+   auto& d=combined[g];d.assign(40320*24,255);d[0]=0;
+   std::deque<int> q{0};
+   while(!q.empty()){
+    int k=q.front();q.pop_front();
+    for(size_t j=0;j<moves.size();++j){
+     int next=ranks[g][k/24][j]*24+ranks[2][k%24][j];
+     if(d[next]==255){d[next]=d[k]+1;q.push_back(next);}
+    }
+   }
+  }
  }
  size_t lowerBound(const Permutations& p)const{
-  size_t h=0;for(int g=0;g<3;++g){int d=distances[g].at(permutationRank(p.values[g]));if(d>=0)h=std::max(h,size_t(d));}return h;
+  size_t h=0;for(int g=0;g<3;++g){int d=distances[g].at(permutationRank(p.values[g]));if(d>=0)h=std::max(h,size_t(d));}for(int g=0;g<2;++g){auto d=combined[g].at(permutationRank(p.values[g])*24+permutationRank(p.values[2]));if(d!=255)h=std::max(h,size_t(d));}return h;
  }
 };
 }

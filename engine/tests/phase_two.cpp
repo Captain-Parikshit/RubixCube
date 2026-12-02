@@ -10,6 +10,10 @@ int main(){
    if(tables.distances[g][r]<0)return 3;
   }
  }
+ for(const auto& d:tables.combined){
+  if(d.size()!=40320*24||d[0]!=0)return 8;
+  if(std::count(d.begin(),d.end(),255)==int(d.size())-1)return 9;
+ }
  if(tables.lowerBound(cubemind::phaseTwoCoordinates(cube,goal))!=0)return 4;
  auto moves=cubemind::phaseTwoMoves();
  for(int a:moves){
