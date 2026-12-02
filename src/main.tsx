@@ -1,6 +1,8 @@
 import {useState,useEffect,useReducer,useRef} from "react";
 import {createRoot} from "react-dom/client";
-import {Canvas} from "@react-three/fiber";
+import {Group} from "three";
+import {turnGeometry,inLayer} from "./puzzles/turn.mjs";
+import {Canvas,useFrame} from "@react-three/fiber";
 import {OrbitControls} from "@react-three/drei";
 import {puzzles,algorithms} from "./puzzles/registry";
 import {solved,applyMove,applyMoves,scramble,isSolved,materialColors,faces} from "./puzzles/cube.mjs";
@@ -20,14 +22,26 @@ function reducer(h:History,a:Action):History{
  case "reset":return initial(h.state.size);
  }
 }
-function Cube({state}:{state:State}) {
- const size=state.size,pieces=[];
+type Turn={move:string;started:number;duration:number};
+function Cube({state,turn}:{state:State;turn:Turn|null}) {
+ const size=state.size,pieces=[],moving=[];
+ const pivot=useRef<Group>(null);
+ const geometry=turn?turnGeometry(size,turn.move):null;
+ useFrame(()=>{
+  if(!pivot.current)return;
+  pivot.current.rotation.set(0,0,0);
+  if(turn&&geometry){
+   const t=Math.min(1,Math.max(0,(performance.now()-turn.started)/turn.duration));
+   const angle=geometry.angle*t*t*(3-2*t);
+   pivot.current.rotation.set(geometry.axis===0?angle:0,geometry.axis===1?angle:0,geometry.axis===2?angle:0);
+  }
+ });
  for(let x=0;x<size;x++)for(let y=0;y<size;y++)for(let z=0;z<size;z++){
  if(x!==0&&x!==size-1&&y!==0&&y!==size-1&&z!==0&&z!==size-1)continue;
  const colors=materialColors(state,x,y,z);
- pieces.push(<mesh key={x+","+y+","+z} position={[(x-(size-1)/2)*1.02,(y-(size-1)/2)*1.02,(z-(size-1)/2)*1.02]}><boxGeometry args={[.96,.96,.96]}/>{colors.map((color,i)=><meshStandardMaterial key={i} attach={"material-"+i} color={color}/>)}</mesh>);
+ (geometry&&inLayer(geometry,[x,y,z])?moving:pieces).push(<mesh key={x+","+y+","+z} position={[(x-(size-1)/2)*1.02,(y-(size-1)/2)*1.02,(z-(size-1)/2)*1.02]}><boxGeometry args={[.96,.96,.96]}/>{colors.map((color,i)=><meshStandardMaterial key={i} attach={"material-"+i} color={color}/>)}</mesh>);
  }
- return <group scale={3/size}>{pieces}</group>;
+ return <group scale={3/size}>{pieces}<group ref={pivot}>{moving}</group></group>;
 }
 function Workspace({size,quality}:{size:number;quality:string}){
  const [h,dispatch]=useReducer(reducer,size,initial);
@@ -43,9 +57,11 @@ function Workspace({size,quality}:{size:number;quality:string}){
  const [busy,setBusy]=useState(false);
  const [playback,setPlayback]=useState<{moves:string[];index:number;expected:State;running:boolean}|null>(null);
  const [speed,setSpeed]=useState(400);
+ const [turn,setTurn]=useState<(Turn&{state:State})|null>(null);
  const activePlayback=playback?.expected===h.state?playback:null;
  function stepPlayback(){
   if(!activePlayback||activePlayback.index>=activePlayback.moves.length)return;
+  setTurn(null);
   const move=activePlayback.moves[activePlayback.index];
   const expected=applyMove(h.state,move);
   dispatch({type:"playback",state:expected});
@@ -53,7 +69,8 @@ function Workspace({size,quality}:{size:number;quality:string}){
  }
  useEffect(()=>{
   if(playback&&playback.expected!==h.state){setPlayback(null);return;}
-  if(!activePlayback?.running)return;
+  if(!activePlayback?.running){setTurn(null);return;}
+  setTurn({move:activePlayback.moves[activePlayback.index],started:performance.now(),duration:speed,state:h.state});
   const timer=window.setTimeout(stepPlayback,speed);
   return()=>window.clearTimeout(timer);
  },[playback,h.state,speed]);
@@ -81,7 +98,7 @@ function Workspace({size,quality}:{size:number;quality:string}){
  };
  window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler);
  },[size,wide]);
- return <><div ref={viewport} className="viewport"><Canvas camera={{position:[6,5,7],fov:45}} dpr={quality==="Low"?1:quality==="High"?[1,2]:[1,1.5]}><ambientLight intensity={1.5}/><directionalLight position={[5,8,6]} intensity={2}/><Cube state={h.state}/><OrbitControls enablePan={false}/></Canvas><button className="expand" onClick={()=>void fullscreen()}>Full screen / exit</button></div>
+ return <><div ref={viewport} className="viewport"><Canvas camera={{position:[6,5,7],fov:45}} dpr={quality==="Low"?1:quality==="High"?[1,2]:[1,1.5]}><ambientLight intensity={1.5}/><directionalLight position={[5,8,6]} intensity={2}/><Cube state={h.state} turn={turn?.state===h.state&&activePlayback?.running?turn:null}/><OrbitControls enablePan={false}/></Canvas><button className="expand" onClick={()=>void fullscreen()}>Full screen / exit</button></div>
  <p role="status">{isSolved(h.state)?"Solved":"Scrambled"} · {h.past.length} actions</p>
  <div className="controls"><label>Scramble length <input type="number" min={1} max={100} value={length} onChange={e=>setLength(Number(e.target.value))}/></label><button disabled={!Number.isInteger(length)||length<1||length>100} onClick={()=>dispatch({type:"scramble",moves:scramble(size,length)})}>Scramble</button><button disabled={!h.past.length} onClick={()=>dispatch({type:"undo"})}>Undo</button><button disabled={!h.future.length} onClick={()=>dispatch({type:"redo"})}>Redo</button><button onClick={()=>dispatch({type:"reset"})}>Reset</button></div>
  {h.notation.length>0&&<p className="notation">{h.notation.join(" ")}</p>}
