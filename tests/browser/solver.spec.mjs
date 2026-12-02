@@ -104,3 +104,15 @@ test("reduced 4x4 solves through WASM",async({page})=>{
  await page.getByRole("button",{name:"Apply solution",exact:true}).click();
  await expect(status(page)).toContainText("Solved");
 });
+
+test("4x4 center search applies verified center sequence",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:"Advanced Cube",exact:true}).click();
+ await page.getByRole("checkbox",{name:"Wide turns"}).check();
+ await page.getByRole("button",{name:"Rw",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Solve reduced 4×4",exact:true})).toBeDisabled();
+ await page.getByRole("button",{name:"Solve centers (depth ≤ 8)",exact:true}).click();
+ await expect(page.getByText(/Verified center solution/)).toBeVisible({timeout:30000});
+ await page.getByRole("button",{name:"Apply solution",exact:true}).click();
+ await expect(page.getByText("Correct center stickers: 24 / 24",{exact:true})).toBeVisible();
+});

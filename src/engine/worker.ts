@@ -1,12 +1,20 @@
 import {loadWasm,solve} from "./bridge.mjs";
 import {solveReduced} from "./reduced.mjs";
+import {solveCenters} from "../puzzles/centers.mjs";
+import {applyMoves} from "../puzzles/cube.mjs";
+import {analyzeReduction} from "../puzzles/reduction.mjs";
 let engine:ReturnType<typeof loadWasm>|undefined;
 self.onmessage=async(event)=>{
  try{
+  const {state,options}=event.data;
+  if(options.algorithm==="centers"){
+   const result=solveCenters(state,options);
+   if(result.status==="solved"&&analyzeReduction(applyMoves(state,result.moves)).correctCenters!==24)throw Error("Center solution validation failed");
+   self.postMessage({...result,message:result.status==="solved"?"Centers only; edges and corners may remain unsolved":undefined});return;
+  }
   const url=new URL(import.meta.env.BASE_URL+"wasm/core.mjs",self.location.origin).href;
   engine??=import(/* @vite-ignore */ url).then(m=>loadWasm(m.default));
   const wasm=await engine;
-  const {state,options}=event.data;
   self.postMessage(state.size===4?solveReduced(state,(virtual:Parameters<typeof solve>[1],limits:Parameters<typeof solve>[2])=>solve(wasm,virtual,limits),options):solve(wasm,state,options));
  }catch(error){engine=undefined;self.postMessage({status:"error",message:String(error)});}
 };
