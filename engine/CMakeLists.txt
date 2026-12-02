@@ -19,3 +19,10 @@ add_test(NAME cube_search_test COMMAND cube_search_test)
 add_executable(pattern_test tests/pattern.cpp)
 target_link_libraries(pattern_test PRIVATE cubemind)
 add_test(NAME pattern_test COMMAND pattern_test)
+
+add_executable(twophase_test tests/twophase.cpp)
+target_link_libraries(twophase_test PRIVATE cubemind)
+add_test(NAME twophase_test COMMAND twophase_test)
+
+add_executable(cube_benchmark tests/benchmark.cpp)
+target_link_libraries(cube_benchmark PRIVATE cubemind)
