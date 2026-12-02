@@ -8,10 +8,11 @@ import "./style.css";
 type State=ReturnType<typeof solved>;
 type SolverResult={status:string;moves?:string[];visited?:number;expanded?:number;ms?:number;message?:string};
 type History={state:State;past:State[];future:State[];notation:string[]};
-type Action={type:"move";move:string}|{type:"scramble";moves:string[]}|{type:"undo"|"redo"|"reset"};
+type Action={type:"playback";state:State}|{type:"move";move:string}|{type:"scramble";moves:string[]}|{type:"undo"|"redo"|"reset"};
 function initial(size:number):History{return {state:solved(size),past:[],future:[],notation:[]};}
 function reducer(h:History,a:Action):History{
  switch(a.type){
+ case "playback":return {...h,state:a.state,past:[...h.past,h.state],future:[],notation:[]};
  case "move":return {...h,state:applyMove(h.state,a.move),past:[...h.past,h.state],future:[],notation:[]};
  case "scramble":return {...h,state:applyMoves(h.state,a.moves),past:[...h.past,h.state],future:[],notation:a.moves};
  case "undo":return h.past.length?{state:h.past[h.past.length-1],past:h.past.slice(0,-1),future:[h.state,...h.future],notation:[]}:h;
@@ -40,12 +41,28 @@ function Workspace({size,quality}:{size:number;quality:string}){
  const [ms,setMs]=useState(3000);
  const [result,setResult]=useState<SolverResult|null>(null);
  const [busy,setBusy]=useState(false);
+ const [playback,setPlayback]=useState<{moves:string[];index:number;expected:State;running:boolean}|null>(null);
+ const [speed,setSpeed]=useState(400);
+ const activePlayback=playback?.expected===h.state?playback:null;
+ function stepPlayback(){
+  if(!activePlayback||activePlayback.index>=activePlayback.moves.length)return;
+  const move=activePlayback.moves[activePlayback.index];
+  const expected=applyMove(h.state,move);
+  dispatch({type:"playback",state:expected});
+  setPlayback({...activePlayback,expected,index:activePlayback.index+1,running:activePlayback.running&&activePlayback.index+1<activePlayback.moves.length});
+ }
+ useEffect(()=>{
+  if(playback&&playback.expected!==h.state){setPlayback(null);return;}
+  if(!activePlayback?.running)return;
+  const timer=window.setTimeout(stepPlayback,speed);
+  return()=>window.clearTimeout(timer);
+ },[playback,h.state,speed]);
  const worker=useRef<Worker|null>(null);
  const requestState=useRef<State|null>(null);
  function cancel(){worker.current?.terminate();worker.current=null;setBusy(false);}
  useEffect(()=>{cancel();setResult(null);requestState.current=null;return()=>{worker.current?.terminate();worker.current=null;};},[h.state]);
  function start(){
-  cancel();setResult(null);setBusy(true);requestState.current=h.state;
+  setPlayback(null);cancel();setResult(null);setBusy(true);requestState.current=h.state;
   const w=new Worker(new URL("./engine/worker.ts",import.meta.url),{type:"module"});worker.current=w;
   w.onmessage=(e:MessageEvent<SolverResult>)=>{if(worker.current!==w)return;setResult(e.data);cancel();};
   w.onerror=(e)=>{if(worker.current!==w)return;setResult({status:"error",message:e.message});cancel();};
@@ -70,7 +87,7 @@ function Workspace({size,quality}:{size:number;quality:string}){
  {h.notation.length>0&&<p className="notation">{h.notation.join(" ")}</p>}
  {size>=4&&<label><input type="checkbox" checked={wide} onChange={e=>setWide(e.target.checked)}/> Wide turns</label>}
  <div className="moves">{faces.map(f=><div key={f}>{["","'","2"].map(s=>{const move=f+(wide&&size>=4?"w":"")+s;return <button key={s} onClick={()=>dispatch({type:"move",move})}>{move}</button>})}</div>)}</div>
- {size<=3&&<section className="solver-controls"><h3>Bounded state solver</h3><label>Algorithm <select value={dfs?"dfs":"bfs"} onChange={e=>setDfs(e.target.value==="dfs")}><option value="bfs">BFS</option><option value="dfs">DFS</option></select></label><label>Depth <input type="number" min={0} max={12} value={depth} onChange={e=>setDepth(Number(e.target.value))}/></label><label>Node limit <input type="number" min={1} max={20000} value={nodes} onChange={e=>setNodes(Number(e.target.value))}/></label><label>Time limit (ms) <input type="number" min={1} max={10000} value={ms} onChange={e=>setMs(Number(e.target.value))}/></label><button disabled={busy||!validLimits} onClick={start}>Solve current state</button><button disabled={!busy} onClick={()=>{cancel();setResult({status:"cancelled"});}}>Cancel</button>{busy&&<p role="status">Searching…</p>}{result&&requestState.current===h.state&&<div role="status"><p>{result.status==="solved"?"Verified solution":result.status} {result.message}</p>{result.moves&&<p>{result.moves.join(" ")||"Already solved"}</p>}{result.visited!==undefined&&<p>Visited: {result.visited} · Expanded: {result.expanded} · {result.ms?.toFixed(1)} ms</p>}{result.status==="solved"&&!!result.moves?.length&&<button onClick={()=>dispatch({type:"scramble",moves:result.moves!})}>Apply solution</button>}</div>}<p>Search is bounded; deep scrambles may exceed the limits.</p></section>}
+ {size<=3&&<section className="solver-controls"><h3>Bounded state solver</h3><label>Algorithm <select value={dfs?"dfs":"bfs"} onChange={e=>setDfs(e.target.value==="dfs")}><option value="bfs">BFS</option><option value="dfs">DFS</option></select></label><label>Depth <input type="number" min={0} max={12} value={depth} onChange={e=>setDepth(Number(e.target.value))}/></label><label>Node limit <input type="number" min={1} max={20000} value={nodes} onChange={e=>setNodes(Number(e.target.value))}/></label><label>Time limit (ms) <input type="number" min={1} max={10000} value={ms} onChange={e=>setMs(Number(e.target.value))}/></label><button disabled={busy||!!activePlayback?.running||!validLimits} onClick={start}>Solve current state</button><button disabled={!busy} onClick={()=>{cancel();setResult({status:"cancelled"});}}>Cancel</button>{busy&&<p role="status">Searching…</p>}{result&&requestState.current===h.state&&<div role="status"><p>{result.status==="solved"?"Verified solution":result.status} {result.message}</p>{result.moves&&<p>{result.moves.join(" ")||"Already solved"}</p>}{result.visited!==undefined&&<p>Visited: {result.visited} · Expanded: {result.expanded} · {result.ms?.toFixed(1)} ms</p>}{result.status==="solved"&&!!result.moves?.length&&<button onClick={()=>dispatch({type:"scramble",moves:result.moves!})}>Apply solution</button>}{result.status==="solved"&&!!result.moves?.length&&<button onClick={()=>setPlayback({moves:[...result.moves!],index:0,expected:h.state,running:true})}>Play solution</button>}</div>}{activePlayback&&<div className="playback-controls"><p role="status">Playback {activePlayback.index} / {activePlayback.moves.length}{activePlayback.index===activePlayback.moves.length?" · Complete":""}</p><p>{activePlayback.moves.map((move,i)=><span key={i} style={{fontWeight:i===activePlayback.index?"bold":"normal",opacity:i<activePlayback.index ? 0.5 : 1}}>{move} </span>)}</p><label>Playback delay (ms) <input type="range" min={100} max={1500} step={100} value={speed} onChange={e=>setSpeed(Number(e.target.value))}/></label><button disabled={activePlayback.index===activePlayback.moves.length} onClick={()=>setPlayback({...activePlayback,running:!activePlayback.running})}>{activePlayback.running?"Pause playback":"Resume playback"}</button><button disabled={activePlayback.running||activePlayback.index===activePlayback.moves.length} onClick={stepPlayback}>Next move</button><button onClick={()=>setPlayback(null)}>Stop playback</button></div>}<p>Search is bounded; deep scrambles may exceed the limits.</p></section>}
  <p>Keyboard: R L U D F B · Shift for inverse · Alt for 180° · Ctrl+Z/Y · M for full screen. Drag to orbit the camera.</p>{error&&<p role="alert">{error}</p>}</>;
 }
 function App(){

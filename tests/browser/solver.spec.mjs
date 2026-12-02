@@ -36,3 +36,17 @@ test("cancel an active worker and allow a new request",async({page})=>{
  await page.getByRole("button",{name:"Solve current state"}).click();
  await expect(page.getByText("Verified solution",{exact:true})).toBeVisible();
 });
+
+test("solution playback completes and remains undoable",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:"R",exact:true}).click();
+ await page.getByRole("button",{name:"U",exact:true}).click();
+ await page.getByRole("button",{name:"Solve current state"}).click();
+ await expect(page.getByText("Verified solution",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Play solution",exact:true}).click();
+ await expect(page.getByText(/Playback 2 \/ 2 · Complete/)).toBeVisible();
+ await expect(status(page)).toContainText("Solved");
+ await page.getByRole("button",{name:"Undo",exact:true}).click();
+ await expect(status(page)).toContainText("Scrambled");
+ await expect(page.getByText(/Playback 2 \/ 2/)).toHaveCount(0);
+});
