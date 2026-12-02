@@ -26,3 +26,7 @@ add_test(NAME twophase_test COMMAND twophase_test)
 
 add_executable(cube_benchmark tests/benchmark.cpp)
 target_link_libraries(cube_benchmark PRIVATE cubemind)
+
+add_executable(phase_coordinates_test tests/phase_coordinates.cpp)
+target_link_libraries(phase_coordinates_test PRIVATE cubemind)
+add_test(NAME phase_coordinates_test COMMAND phase_coordinates_test)
