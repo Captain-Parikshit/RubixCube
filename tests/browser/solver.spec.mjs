@@ -116,3 +116,15 @@ test("4x4 center search applies verified center sequence",async({page})=>{
  await page.getByRole("button",{name:"Apply solution",exact:true}).click();
  await expect(page.getByText("Correct center stickers: 24 / 24",{exact:true})).toBeVisible();
 });
+
+test("4x4 edge pairing restores reduction",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:"Advanced Cube",exact:true}).click();
+ await page.getByRole("checkbox",{name:"Wide turns"}).check();
+ await page.getByRole("button",{name:"Rw",exact:true}).click();
+ await page.getByRole("button",{name:"Pair edges (depth ≤ 8)",exact:true}).click();
+ await expect(page.getByText(/Verified edge pairing/)).toBeVisible({timeout:30000});
+ await page.getByRole("button",{name:"Apply solution",exact:true}).click();
+ await expect(page.getByText("Correct center stickers: 24 / 24",{exact:true})).toBeVisible();
+ await expect(page.getByText("Paired edges: 12 / 12",{exact:true})).toBeVisible();
+});
