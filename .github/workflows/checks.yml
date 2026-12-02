@@ -38,3 +38,8 @@ jobs:
           source /tmp/emsdk/emsdk_env.sh
           bash scripts/build-wasm.sh
           node tests/wasm.integration.mjs
+      - name: Browser integration
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npm run test:browser

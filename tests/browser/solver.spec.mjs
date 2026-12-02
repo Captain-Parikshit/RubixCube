@@ -1,0 +1,38 @@
+import {test,expect} from "@playwright/test";
+const status=page=>page.getByRole("status").filter({hasText:/^(Solved|Scrambled) ·/});
+test("scramble, solve, apply and undo",async({page})=>{
+ await page.goto("/");
+ await expect(status(page)).toHaveText("Solved · 0 actions");
+ await page.getByRole("spinbutton",{name:"Scramble length"}).fill("1");
+ await page.getByRole("button",{name:"Scramble",exact:true}).click();
+ await expect(status(page)).toContainText("Scrambled");
+ await page.getByRole("button",{name:"Solve current state"}).click();
+ await expect(page.getByText("Verified solution",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Apply solution"}).click();
+ await expect(status(page)).toContainText("Solved");
+ await expect(page.getByText("Verified solution",{exact:true})).toHaveCount(0);
+ await page.getByRole("button",{name:"Undo",exact:true}).click();
+ await expect(status(page)).toContainText("Scrambled");
+});
+test("bounded search and stale result invalidation",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:"R",exact:true}).click();
+ await page.getByRole("spinbutton",{name:"Depth",exact:true}).fill("0");
+ await page.getByRole("button",{name:"Solve current state"}).click();
+ await expect(page.getByText("depth_limit",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Reset",exact:true}).click();
+ await expect(page.getByText("depth_limit",{exact:true})).toHaveCount(0);
+ await page.getByRole("combobox",{name:"Algorithm"}).selectOption("dfs");
+ await page.getByRole("button",{name:"Solve current state"}).click();
+ await expect(page.getByText("Already solved",{exact:true})).toBeVisible();
+});
+test("cancel an active worker and allow a new request",async({page})=>{
+ await page.route("**/wasm/core.mjs",async route=>{await new Promise(r=>setTimeout(r,1000));await route.continue().catch(()=>{});});
+ await page.goto("/");
+ await page.getByRole("button",{name:"R",exact:true}).click();
+ await page.getByRole("button",{name:"Solve current state"}).click();
+ await page.getByRole("button",{name:"Cancel",exact:true}).click();
+ await expect(page.getByText("cancelled",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Solve current state"}).click();
+ await expect(page.getByText("Verified solution",{exact:true})).toBeVisible();
+});
