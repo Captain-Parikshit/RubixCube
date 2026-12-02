@@ -11,3 +11,7 @@ add_test(NAME smoke COMMAND smoke)
 add_executable(search_test tests/search.cpp)
 target_link_libraries(search_test PRIVATE cubemind)
 add_test(NAME search_test COMMAND search_test)
+
+add_executable(cube_search_test tests/cube_search.cpp)
+target_link_libraries(cube_search_test PRIVATE cubemind)
+add_test(NAME cube_search_test COMMAND cube_search_test)
