@@ -27,6 +27,8 @@ jobs:
           ./build/deep_benchmark 3 > benchmark-results/results.csv 2> benchmark-results/summary.txt
           cat benchmark-results/summary.txt
           cat benchmark-results/results.csv
+          ./build/deep_benchmark 25 > benchmark-results/extended.csv 2> benchmark-results/extended-summary.txt
+          cat benchmark-results/extended-summary.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

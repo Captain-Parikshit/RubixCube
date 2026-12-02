@@ -51,6 +51,7 @@ inline Result twoPhaseSolve(const Cube& cube,const Cube::State& start,const Phas
  auto initial=first.encode(phaseCoordinates(cube,start));
  size_t maxFirst=std::min(size_t(12),lim.depth);
  size_t bound=first.indexedBound(initial);
+ size_t candidates=0;bool candidateCutoff=false;
  auto visit=[&](auto&& self,const PhasePruning::Indexed& c,size_t depth,int lastFace)->int{
   if(elapsed()>=lim.milliseconds)return 1;
   if(r.visited>=lim.nodes)return 2;
@@ -62,11 +63,15 @@ inline Result twoPhaseSolve(const Cube& cube,const Cube::State& start,const Phas
    // Limit each candidate so one difficult permutation cannot consume all nodes.
    size_t remaining=lim.nodes-r.visited;
    if(!remaining)return 2;
-   size_t allowance=std::min(remaining,std::max(size_t(1000),lim.nodes/8));
+   ++candidates;
+   // Give early candidates more room; preserve budget for alternative entries.
+   size_t divisor=candidates<=2?3:candidates<=8?6:12;
+   size_t allowance=std::min(remaining,std::max(size_t(1000),lim.nodes/divisor));
    auto q=phaseTwoSearch(cube,state,second,{allowance,lim.depth-depth,lim.milliseconds-elapsed()});
    r.visited+=q.visited;r.expanded+=q.expanded;
    if(q.status=="solved"){r.moves=path;r.moves.insert(r.moves.end(),q.moves.begin(),q.moves.end());return 0;}
    if(q.status=="timeout")return 1;
+   if(q.status=="node_limit")candidateCutoff=true;
    if(r.visited>=lim.nodes)return 2;
   }
   if(depth==bound)return 3;
@@ -85,6 +90,6 @@ inline Result twoPhaseSolve(const Cube& cube,const Cube::State& start,const Phas
   if(code==1)return finish("timeout");
   if(code==2)return finish("node_limit");
  }
- return finish("depth_limit");
+ return finish(candidateCutoff?"node_limit":"depth_limit");
 }
 }
