@@ -34,3 +34,7 @@ add_test(NAME phase_coordinates_test COMMAND phase_coordinates_test)
 add_executable(phase_search_test tests/phase_search.cpp)
 target_link_libraries(phase_search_test PRIVATE cubemind)
 add_test(NAME phase_search_test COMMAND phase_search_test)
+
+add_executable(phase_two_test tests/phase_two.cpp)
+target_link_libraries(phase_two_test PRIVATE cubemind)
+add_test(NAME phase_two_test COMMAND phase_two_test)

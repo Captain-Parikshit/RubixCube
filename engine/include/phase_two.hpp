@@ -1,0 +1,74 @@
+#pragma once
+#include "twophase.hpp"
+#include <algorithm>
+#include <deque>
+#include <numeric>
+namespace cubemind {
+using Position=std::array<int,3>;
+struct Permutations {
+ std::array<std::vector<int>,3> values;
+};
+inline std::array<std::vector<Position>,3> phaseTwoPositions(){
+ std::array<std::vector<Position>,3> out;
+ for(int x=0;x<3;++x)for(int y=0;y<3;++y)for(int z=0;z<3;++z){
+  int n=(x!=1)+(y!=1)+(z!=1);
+  if(n>=2)out[n==3?0:y!=1?1:2].push_back({x,y,z});
+ }
+ return out;
+}
+inline Permutations phaseTwoCoordinates(const Cube& cube,const Cube::State& state){
+ if(cube.size!=3)throw std::invalid_argument("phase two requires 3x3");
+ static const auto positions=phaseTwoPositions();Permutations out;
+ for(int group=0;group<3;++group)for(auto p:positions[group]){
+  Position home{1,1,1};
+  for(const auto& s:state)if(s.p==p){
+   if(s.color<0||s.color>5)throw std::invalid_argument("invalid color");
+   home[s.color/2]=s.color%2?0:2;
+  }
+  auto it=std::find(positions[group].begin(),positions[group].end(),home);
+  if(it==positions[group].end())throw std::invalid_argument("state outside phase two subgroup");
+  out.values[group].push_back(int(it-positions[group].begin()));
+ }
+ return out;
+}
+inline int permutationRank(const std::vector<int>& p){
+ int rank=0;
+ for(size_t i=0;i<p.size();++i){
+  int smaller=0;for(size_t j=i+1;j<p.size();++j)if(p[j]<p[i])++smaller;
+  rank=rank*int(p.size()-i)+smaller;
+ }
+ return rank;
+}
+inline std::vector<int> permutationUnrank(int rank,int n){
+ std::vector<int> digits(n),pool(n),out;std::iota(pool.begin(),pool.end(),0);
+ for(int i=n-1;i>=0;--i){digits[i]=rank%(n-i);rank/=n-i;}
+ for(int d:digits){out.push_back(pool.at(d));pool.erase(pool.begin()+d);}
+ return out;
+}
+struct PhaseTwoPruning{
+ std::array<std::vector<int>,3> distances;
+ std::array<std::vector<std::vector<int>>,3> transitions;
+ PhaseTwoPruning(){
+  Cube cube(3);auto goal=cube.initial();auto moves=phaseTwoMoves();
+  for(int m:moves){
+   auto p=phaseTwoCoordinates(cube,cube.apply(goal,m));
+   for(int g=0;g<3;++g)transitions[g].push_back(p.values[g]);
+  }
+  for(int g=0;g<3;++g){
+   int n=g==2?4:8,count=g==2?24:40320;
+   auto& table=distances[g];table.assign(count,-1);table[0]=0;std::deque<int> queue{0};
+   while(!queue.empty()){
+    int r=queue.front();queue.pop_front();auto p=permutationUnrank(r,n);
+    for(const auto& t:transitions[g]){
+     std::vector<int> next(n);for(int i=0;i<n;++i)next[i]=p[t[i]];
+     int k=permutationRank(next);
+     if(table[k]<0){table[k]=table[r]+1;queue.push_back(k);}
+    }
+   }
+  }
+ }
+ size_t lowerBound(const Permutations& p)const{
+  size_t h=0;for(int g=0;g<3;++g){int d=distances[g].at(permutationRank(p.values[g]));if(d>=0)h=std::max(h,size_t(d));}return h;
+ }
+};
+}
