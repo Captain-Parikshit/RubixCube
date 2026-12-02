@@ -94,3 +94,13 @@ test("comparison completes, exports and resets on cube changes",async({page})=>{
  await page.getByRole("button",{name:"R",exact:true}).click();
  await expect(page.getByRole("button",{name:"Export benchmark CSV"})).toHaveCount(0);
 });
+
+test("reduced 4x4 solves through WASM",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:"Advanced Cube",exact:true}).click();
+ await page.getByRole("button",{name:"R",exact:true}).click();
+ await page.getByRole("button",{name:"Solve reduced 4×4",exact:true}).click();
+ await expect(page.getByText("Verified solution",{exact:true})).toBeVisible({timeout:60000});
+ await page.getByRole("button",{name:"Apply solution",exact:true}).click();
+ await expect(status(page)).toContainText("Solved");
+});
