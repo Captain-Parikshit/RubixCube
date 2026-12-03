@@ -21,7 +21,8 @@ export default function PyraminxView({state}:{state:State}){
   return()=>{cancelAnimationFrame(frame);controls.dispose();group.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();(o.material as THREE.Material).dispose();}});renderer.dispose();renderer.domElement.remove();sceneRef.current=null;};
  },[]);
  useEffect(()=>{
-  const group=sceneRef.current;if(!group)return;
+  const current=sceneRef.current;if(!current)return;
+  const group:THREE.Group=current;
   for(const child of [...group.children]){group.remove(child);if(child instanceof THREE.Mesh){child.geometry.dispose();(child.material as THREE.Material).dispose();}}
   function tile(points:THREE.Vector3[],color:number){
    const mid=points.reduce((a,p)=>a.add(p),new THREE.Vector3()).multiplyScalar(1/3);

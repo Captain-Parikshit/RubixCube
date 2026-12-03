@@ -159,3 +159,13 @@ test("Pyraminx workspace solves a main turn and tip",async({page})=>{
  await page.getByRole("button",{name:"Apply solution",exact:true}).click();
  await expect(page.getByText("Pyraminx solved",{exact:true})).toBeVisible();
 });
+
+test("Pyraminx solution playback reaches solved state",async({page})=>{
+ await page.goto("/");
+ await page.getByLabel("Puzzle",{exact:true}).selectOption("pyraminx");
+ await page.getByRole("button",{name:"U",exact:true}).click();
+ await page.getByRole("button",{name:"Solve Pyraminx",exact:true}).click();
+ await expect(page.getByText("Verified Pyraminx solution",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Play solution",exact:true}).click();
+ await expect(page.getByText("Pyraminx solved",{exact:true})).toBeVisible();
+});

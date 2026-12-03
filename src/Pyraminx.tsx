@@ -9,13 +9,17 @@ export default function Pyraminx(){
  const [cursor,setCursor]=useState(0),[algorithm,setAlgorithm]=useState("bidirectional");
  const [result,setResult]=useState<Result|null>(null),[busy,setBusy]=useState(false);
  const worker=useRef<Worker|null>(null);
+ const [speed,setSpeed]=useState(400),[playing,setPlaying]=useState(false);
+ const timer=useRef<ReturnType<typeof setInterval>|null>(null);
+ function stopPlayback(){if(timer.current!==null)clearInterval(timer.current);timer.current=null;setPlaying(false);}
+ function play(){if(!result?.moves?.length)return;cancel();stopPlayback();const moves=[...result.moves];const prefix=history.slice(0,cursor+1);let next=state,i=0;setPlaying(true);timer.current=setInterval(()=>{next=turnPyraminx(next,moves[i++]);prefix.push(next);setHistory([...prefix]);setCursor(prefix.length-1);if(i===moves.length){stopPlayback();setResult(null);}},speed);}
  const state=history[cursor];
  function cancel(){worker.current?.terminate();worker.current=null;setBusy(false);}
- useEffect(()=>()=>worker.current?.terminate(),[]);
- function change(next:State){cancel();setResult(null);setHistory([...history.slice(0,cursor+1),next]);setCursor(cursor+1);}
- function navigate(i:number){cancel();setResult(null);setCursor(i);}
+ useEffect(()=>()=>{worker.current?.terminate();if(timer.current!==null)clearInterval(timer.current);},[]);
+ function change(next:State){stopPlayback();cancel();setResult(null);setHistory([...history.slice(0,cursor+1),next]);setCursor(cursor+1);}
+ function navigate(i:number){stopPlayback();cancel();setResult(null);setCursor(i);}
  function solve(){
-  cancel();setResult(null);setBusy(true);
+  stopPlayback();cancel();setResult(null);setBusy(true);
   const w=new Worker(new URL("./engine/pyraminxWorker.ts",import.meta.url),{type:"module"});worker.current=w;
   w.onmessage=e=>{if(worker.current!==w)return;setResult(e.data);cancel();};
   w.onerror=e=>{if(worker.current!==w)return;setResult({status:"error",message:e.message});cancel();};
@@ -36,7 +40,7 @@ export default function Pyraminx(){
  <div>{[...vertices,...vertices.map(v=>v.toLowerCase())].flatMap(v=>[v,v+"'"]).map(m=><button key={m} onClick={()=>change(turnPyraminx(state,m))}>{m}</button>)}</div>
  <button onClick={()=>change(applyPyraminx(state,Array.from({length:10},()=>vertices[Math.floor(Math.random()*4)]+(Math.random()<.5?"'":""))))}>Scramble Pyraminx</button>
  <button disabled={cursor===0} onClick={()=>navigate(cursor-1)}>Undo</button><button disabled={cursor===history.length-1} onClick={()=>navigate(cursor+1)}>Redo</button><button onClick={()=>change(solvedPyraminx())}>Reset</button>
- <label>Algorithm <select value={algorithm} onChange={e=>{cancel();setResult(null);setAlgorithm(e.target.value);}}><option value="bfs">BFS</option><option value="bidirectional">Bidirectional BFS</option></select></label>
- <button disabled={busy} onClick={solve}>Solve Pyraminx</button><button disabled={!busy} onClick={cancel}>Cancel</button>
- {busy&&<p role="status">Searching…</p>}{result&&<div role="status"><p>{result.status==="solved"?"Verified Pyraminx solution":result.status} {result.message}</p><p>{result.moves?.join(" ")}</p><p>Visited: {result.visited} · {result.ms?.toFixed(1)} ms</p>{result.status==="solved"&&!!result.moves?.length&&<button onClick={()=>change(applyPyraminx(state,result.moves!))}>Apply solution</button>}</div>}</section>;
+ <label>Playback interval <input type="range" min={100} max={1000} step={100} value={speed} disabled={playing} onChange={e=>setSpeed(Number(e.target.value))}/>{speed} ms</label><button disabled={!playing} onClick={()=>{stopPlayback();setResult(null);}}>Stop playback</button><label>Algorithm <select value={algorithm} onChange={e=>{cancel();setResult(null);setAlgorithm(e.target.value);}}><option value="bfs">BFS</option><option value="bidirectional">Bidirectional BFS</option></select></label>
+ <button disabled={busy||playing} onClick={solve}>Solve Pyraminx</button><button disabled={!busy} onClick={cancel}>Cancel</button>
+ {busy&&<p role="status">Searching…</p>}{result&&<div role="status"><p>{result.status==="solved"?"Verified Pyraminx solution":result.status} {result.message}</p><p>{result.moves?.join(" ")}</p><p>Visited: {result.visited} · {result.ms?.toFixed(1)} ms</p>{result.status==="solved"&&!!result.moves?.length&&<><button disabled={playing} onClick={()=>change(applyPyraminx(state,result.moves!))}>Apply solution</button><button disabled={playing} onClick={play}>Play solution</button></>}</div>}</section>;
 }
