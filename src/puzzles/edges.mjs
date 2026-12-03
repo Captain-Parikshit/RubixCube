@@ -24,11 +24,15 @@ export function solveEdges(state,{depth=4,nodes=100000,ms=3000}={}){
  const initial=edgeState(state),start=performance.now(),path=[];let visited=0,expanded=0;
  const elapsed=()=>performance.now()-start;
  const h=c=>Math.max(Math.ceil(centers.filter(i=>c[i]!==slots[i].color).length/8),Math.ceil(pairs.filter(([a,b])=>c[a]!==c[b]).length/24));
+ const seen=new Map();let duplicates=0;
  function visit(c,left,last){
   if(elapsed()>=ms)return "timeout";
   if(visited>=nodes)return "node_limit";
   visited++;
   const lower=h(c);if(!lower)return "solved";if(lower>left)return "depth_limit";
+  const key=c.join("")+":"+Math.floor(last/3);
+  if((seen.get(key)??-1)>=left){duplicates++;return "depth_limit";}
+  if(seen.size<100000)seen.set(key,left);
   expanded++;
   for(let j=0;j<moves.length;j++){
    if(last>=0&&Math.floor(last/3)===Math.floor(j/3))continue;
@@ -41,6 +45,6 @@ export function solveEdges(state,{depth=4,nodes=100000,ms=3000}={}){
   return "depth_limit";
  }
  let status="depth_limit";
- for(let bound=h(initial);bound<=depth;bound++){status=visit(initial,bound,-1);if(status!=="depth_limit")break;}
- return {status,moves:status==="solved"?path:[],visited,expanded,ms:elapsed()};
+ for(let bound=h(initial);bound<=depth;bound++){seen.clear();status=visit(initial,bound,-1);if(status!=="depth_limit")break;}
+ return {status,moves:status==="solved"?path:[],visited,expanded,duplicates,ms:elapsed()};
 }
