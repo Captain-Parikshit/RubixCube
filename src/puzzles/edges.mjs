@@ -23,7 +23,12 @@ export function edgeState(state){
 export function solveEdges(state,{depth=4,nodes=100000,ms=3000}={}){
  const initial=edgeState(state),start=performance.now(),path=[];let visited=0,expanded=0;
  const elapsed=()=>performance.now()-start;
- const h=c=>Math.max(Math.ceil(centers.filter(i=>c[i]!==slots[i].color).length/8),Math.ceil(pairs.filter(([a,b])=>c[a]!==c[b]).length/24));
+ const h=c=>{
+  let wrong=0,unpaired=0;
+  for(const i of centers)wrong+=Number(c[i]!==slots[i].color);
+  for(const [a,b] of pairs)unpaired+=Number(c[a]!==c[b]);
+  return Math.max(Math.ceil(wrong/8),Math.ceil(unpaired/8));
+ };
  const seen=new Map();let duplicates=0;
  function visit(c,left,last){
   if(elapsed()>=ms)return "timeout";
@@ -34,10 +39,15 @@ export function solveEdges(state,{depth=4,nodes=100000,ms=3000}={}){
   if((seen.get(key)??-1)>=left){duplicates++;return "depth_limit";}
   if(seen.size<100000)seen.set(key,left);
   expanded++;
+  const candidates=[];
   for(let j=0;j<moves.length;j++){
    if(last>=0&&Math.floor(last/3)===Math.floor(j/3))continue;
    const next=c.slice();for(let i=0;i<c.length;i++)next[transitions[j][i]]=c[i];
    if(next.every((v,i)=>v===c[i]))continue;
+   candidates.push({j,next,score:h(next)});
+  }
+  candidates.sort((a,b)=>a.score-b.score||a.j-b.j);
+  for(const {j,next} of candidates){
    path.push(moves[j]);const status=visit(next,left-1,j);
    if(status!=="depth_limit")return status;
    path.pop();

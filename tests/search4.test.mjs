@@ -10,3 +10,10 @@ test("duplicate pruning preserves shallow reduction solutions",()=>{
   assert.ok(r.duplicates>=0);
  }
 });
+
+test("ordered reduction search validates mixed wide turns",()=>{
+ for(const moves of [["Rw","Uw","Fw"],["Bw2","Lw","Dw'"],["R","Uw","F","Rw2"]]){
+  const state=applyMoves(solved(4),moves),r=solveEdges(state,{depth:4,nodes:100000,ms:5000});
+  assert.equal(r.status,"solved");assert.equal(analyzeReduction(applyMoves(state,r.moves)).ready,true);
+ }
+});
