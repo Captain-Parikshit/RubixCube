@@ -9,3 +9,7 @@ export function benchmarkCsv(rows){
  const keys=["algorithm","status","length","visited","expanded","ms","wallMs"];
  return [keys.join(","),...rows.map(row=>keys.map(k=>row[k]??"").join(","))].join("\n")+"\n";
 }
+
+export function benchmarkBudget(algorithm,limits,adaptive=false){
+ return {algorithm,...(adaptive&&algorithm==="twophase"?{depth:30,nodes:2000000,ms:30000}:limits)};
+}

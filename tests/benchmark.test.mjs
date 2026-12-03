@@ -16,3 +16,6 @@ test("custom comparison limits and CSV export",async()=>{
  assert.equal(benchmarkOptions(3,{depth:2,nodes:100,ms:50})[0].nodes,100);
  assert.equal(benchmarkCsv([benchmarkRow("bfs",{status:"solved",moves:[],visited:1,expanded:0,ms:0},2)]),"algorithm,status,length,visited,expanded,ms,wallMs\nbfs,solved,0,1,0,0,2\n");
 });
+
+import {benchmarkBudget} from "../src/engine/benchmark.mjs";
+ test("adaptive budget only expands Kociemba",()=>{const limits={depth:5,nodes:20000,ms:3000};assert.deepEqual(benchmarkBudget("twophase",limits,true),{algorithm:"twophase",depth:30,nodes:2000000,ms:30000});assert.deepEqual(benchmarkBudget("dfs",limits,true),{algorithm:"dfs",...limits});assert.deepEqual(benchmarkBudget("twophase",limits,false),{algorithm:"twophase",...limits});});
