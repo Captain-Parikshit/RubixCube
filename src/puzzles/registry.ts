@@ -8,5 +8,5 @@ export const puzzles = [
 export function algorithms(id:string): string[] {
  if(id==="pyraminx") return ["BFS","Bidirectional BFS"];
  if(id==="cube4") return ["Reduction"];
- return ["BFS","DFS","IDDFS","Bidirectional BFS","A*","IDA*",...(id==="cube3"||id==="mirror"?["Two-phase (experimental)"]:[])];
+ return ["BFS","DFS","A*","IDA*",...(id==="cube3"||id==="mirror"?["Kociemba two-phase"]:[])];
 }

@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {benchmarkOptions,benchmarkRow} from "../src/engine/benchmark.mjs";
 test("comparison uses equal limits and supported algorithms",()=>{
- assert.equal(benchmarkOptions(2).length,6);
- assert.equal(benchmarkOptions(3).length,7);
+ assert.deepEqual(benchmarkOptions(2).map(o=>o.algorithm),["bfs","dfs","astar","idastar"]);
+ assert.deepEqual(benchmarkOptions(3).map(o=>o.algorithm),["bfs","dfs","astar","idastar","twophase"]);
  for(const {depth,nodes,ms} of benchmarkOptions(3))assert.deepEqual({depth,nodes,ms},{depth:12,nodes:20000,ms:3000});
 });
 test("failed searches do not report a zero move solution",()=>{

@@ -51,11 +51,11 @@ test("solution playback completes and remains undoable",async({page})=>{
  await expect(page.getByText(/Playback 2 \/ 2/)).toHaveCount(0);
 });
 
-test("IDDFS solves a two-move scramble",async({page})=>{
+test("A* solves a two-move scramble",async({page})=>{
  await page.goto("./");
  await page.getByRole("button",{name:"R",exact:true}).click();
  await page.getByRole("button",{name:"U",exact:true}).click();
- await page.getByRole("combobox",{name:"Algorithm"}).selectOption("iddfs");
+ await page.getByRole("combobox",{name:"Algorithm"}).selectOption("astar");
  await page.getByRole("button",{name:"Solve current state"}).click();
  await expect(page.getByText("Verified solution",{exact:true})).toBeVisible();
  await page.getByRole("button",{name:"Apply solution"}).click();
@@ -73,7 +73,7 @@ test("IDA* solves and applies a two-move scramble",async({page})=>{
  await expect(status(page)).toContainText("Solved");
 });
 
-test("experimental two-phase solver applies a verified solution",async({page})=>{
+test("Kociemba two-phase solver applies a verified solution",async({page})=>{
  await page.goto("./");
  await page.getByRole("button",{name:"R",exact:true}).click();
  await page.getByRole("button",{name:"U",exact:true}).click();
@@ -87,7 +87,7 @@ test("experimental two-phase solver applies a verified solution",async({page})=>
 test("comparison completes, exports and resets on cube changes",async({page})=>{
  await page.goto("./");
  await page.getByRole("button",{name:"Compare algorithms",exact:true}).click();
- await expect(page.getByText("7 / 7 solved",{exact:true})).toBeVisible({timeout:60000});
+ await expect(page.getByText("5 / 5 solved",{exact:true})).toBeVisible({timeout:60000});
  const download=page.waitForEvent("download");
  await page.getByRole("button",{name:"Export benchmark CSV"}).click();
  expect((await download).suggestedFilename()).toBe("cubemind-benchmark.csv");
@@ -209,4 +209,13 @@ test("desktop puzzle and solver are side by side",async({page})=>{
  expect(puzzle).not.toBeNull();expect(solver).not.toBeNull();
  expect(solver.x).toBeGreaterThanOrEqual(puzzle.x+puzzle.width);
  expect(Math.abs(solver.y-puzzle.y)).toBeLessThan(5);
+});
+
+test("cube algorithm choices match requested set",async({page})=>{
+ await page.goto("./");
+ for(const id of ["cube3","mirror","cube2"]){
+  await page.getByLabel("Puzzle",{exact:true}).selectOption(id);
+  const options=page.getByRole("combobox",{name:"Algorithm",exact:true}).locator("option");
+  await expect(options).toHaveText(["BFS","DFS","A* Search","IDA* Search",...(id==="cube2"?[]:["Kociemba two-phase"])]);
+ }
 });
