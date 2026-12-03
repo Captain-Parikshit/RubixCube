@@ -3,9 +3,12 @@ const status=page=>page.getByRole("status").filter({hasText:/^(Solved|Scrambled)
 test("solve all retains scramble and selected solution plays",async({page})=>{
  await page.goto("./");
  await page.getByRole("button",{name:"R",exact:true}).click();
+ await page.getByLabel("Comparison depth",{exact:true}).fill("1");
  await page.getByRole("button",{name:"Solve Cube",exact:true}).click();
- await expect(page.getByText("5 / 5 solved",{exact:true})).toBeVisible({timeout:60000});
+ await expect(page.locator(".benchmark tbody tr")).toHaveCount(5,{timeout:25000});
+ await expect(page.getByRole("button",{name:"Cancel comparison",exact:true})).toBeDisabled();
  await expect(status(page)).toContainText("Scrambled");
+ await expect(page.locator(".benchmark tbody tr").filter({has:page.getByRole("cell",{name:"BFS",exact:true})}).locator("td[data-status]")).toHaveText("solved");
  await page.locator(".algorithm-card").filter({hasText:"BFS"}).click();
  await expect(page.getByText("Verified solution",{exact:true})).toBeVisible();
  await page.getByRole("button",{name:"Play solution",exact:true}).click();
@@ -15,8 +18,11 @@ test("solve all retains scramble and selected solution plays",async({page})=>{
 });
 test("comparison exports and invalidates on changes",async({page})=>{
  await page.goto("./");
+ await page.getByLabel("Comparison depth",{exact:true}).fill("1");
  await page.getByRole("button",{name:"Solve Cube",exact:true}).click();
- await expect(page.getByText("5 / 5 solved",{exact:true})).toBeVisible({timeout:60000});
+ await expect(page.locator(".benchmark tbody tr")).toHaveCount(5,{timeout:25000});
+ await expect(page.getByRole("button",{name:"Cancel comparison",exact:true})).toBeDisabled();
+ await expect(page.getByText("5 / 5 solved",{exact:true})).toBeVisible();
  const download=page.waitForEvent("download");
  await page.getByRole("button",{name:"Export benchmark CSV"}).click();
  expect((await download).suggestedFilename()).toBe("cubemind-benchmark.csv");
@@ -112,8 +118,10 @@ test("Mirror Cube uses shared solver and restores solved state",async({page})=>{
  await page.getByLabel("Puzzle",{exact:true}).selectOption("mirror");
  await expect(page.getByLabel("Mirror Cube preview",{exact:true})).toBeVisible();
  await page.getByRole("button",{name:"R",exact:true}).click();
+ await page.getByLabel("Comparison depth",{exact:true}).fill("1");
  await page.getByRole("button",{name:"Solve Cube",exact:true}).click();
- await expect(page.getByText("5 / 5 solved",{exact:true})).toBeVisible({timeout:60000});
+ await expect(page.locator(".benchmark tbody tr")).toHaveCount(5,{timeout:25000});
+ await expect(page.getByRole("button",{name:"Cancel comparison",exact:true})).toBeDisabled();
  await page.locator(".algorithm-card").filter({hasText:"BFS"}).click();
  await expect(page.getByText("Verified solution",{exact:true})).toBeVisible({timeout:20000});
  await page.getByRole("button",{name:"Apply solution",exact:true}).click();
