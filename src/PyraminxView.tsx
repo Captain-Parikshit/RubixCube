@@ -37,7 +37,7 @@ export default function PyraminxView({state}:{state:State}){
     const corner=i===0&&j===0?0:i===2?1:j===2?2:-1;
     let color=colors[face];
     if(corner>=0){const v=ids[corner],others=[0,1,2,3].filter(k=>k!==v);color=colors[others[(others.indexOf(face)+state.tips[v])%3]];}
-    else {const pair=j===0?[ids[0],ids[1]]:i===0?[ids[0],ids[2]]:[ids[1],ids[2]];const e=edges.findIndex(x=>x.includes(pair[0])&&x.includes(pair[1]));const piece=state.edges[e];const complement=[0,1,2,3].filter(v=>!piece.includes(v));const home=[0,1,2,3].filter(v=>!pair.includes(v));color=colors[complement[home.indexOf(face)]??face];}
+    else {const pair=j===0?[ids[0],ids[1]]:i===0?[ids[0],ids[2]]:[ids[1],ids[2]];const e=edges.findIndex(x=>x.includes(pair[0])&&x.includes(pair[1]));const piece=state.edges[e];const ordered=edges[e];const home=[0,1,2,3].filter(v=>!ordered.includes(v));const complement=[0,1,2,3].filter(v=>!piece.includes(v));if(piece[0]>piece[1])complement.reverse();color=colors[complement[home.indexOf(face)]??face];}
     tile([p(i,j),p(i+1,j),p(i,j+1)],color);
     if(i+j<2){const v=ids[i===1?1:j===1?2:0],others=[0,1,2,3].filter(k=>k!==v);tile([p(i+1,j),p(i+1,j+1),p(i,j+1)],colors[others[(others.indexOf(face)+state.axes[v])%3]]);}
    }
