@@ -147,3 +147,15 @@ test("excluded puzzles are absent from selectors",async({page})=>{
  await page.getByRole("button",{name:"Advanced Cube",exact:true}).click();
  await expect(page.getByRole("option",{name:/5×5/})).toHaveCount(0);
 });
+
+test("Pyraminx workspace solves a main turn and tip",async({page})=>{
+ await page.goto("/");
+ await page.getByLabel("Puzzle",{exact:true}).selectOption("pyraminx");
+ await page.getByRole("button",{name:"U",exact:true}).click();
+ await page.getByRole("button",{name:"l",exact:true}).click();
+ await expect(page.getByText("Pyraminx scrambled",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Solve Pyraminx",exact:true}).click();
+ await expect(page.getByText("Verified Pyraminx solution",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Apply solution",exact:true}).click();
+ await expect(page.getByText("Pyraminx solved",{exact:true})).toBeVisible();
+});
