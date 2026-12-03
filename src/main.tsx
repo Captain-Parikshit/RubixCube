@@ -1,4 +1,4 @@
-import {mirrorPieceDimensions,mirrorWidths} from "./puzzles/mirror.mjs";
+import {mirrorPieceGeometry} from "./puzzles/mirror.mjs";
 import Pyraminx from "./Pyraminx";
 import type {ReactElement} from "react";
 import {useState,useEffect,useReducer,useRef} from "react";
@@ -46,9 +46,10 @@ function Cube({state,turn,mirror=false}:{state:State;turn:Turn|null;mirror?:bool
  for(let x=0;x<size;x++)for(let y=0;y<size;y++)for(let z=0;z<size;z++){
  if(x!==0&&x!==size-1&&y!==0&&y!==size-1&&z!==0&&z!==size-1)continue;
  const colors=materialColors(state,x,y,z);
- const dims=mirror?mirrorPieceDimensions(state.stickers.filter(s=>s.p[0]===x&&s.p[1]===y&&s.p[2]===z)):[1,1,1];
- const pos:[number,number,number]=mirror?[x,y,z].map((v,i)=>mirrorWidths[i].slice(0,v).reduce((a,b)=>a+b,0)+mirrorWidths[i][v]/2-1.5) as [number,number,number]:[(x-(size-1)/2)*1.02,(y-(size-1)/2)*1.02,(z-(size-1)/2)*1.02];
- (geometry&&inLayer(geometry,[x,y,z])?moving:pieces).push(<mesh key={x+","+y+","+z} position={pos}><boxGeometry args={mirror?[dims[0]-.04,dims[1]-.04,dims[2]-.04]:[.96,.96,.96]}/>{colors.map((color,i)=><meshStandardMaterial key={i} attach={"material-"+i} color={mirror?"#b9bdc4":color} metalness={mirror?.65:0} roughness={mirror?.35:.7}/>)}</mesh>);
+ const shape=mirror?mirrorPieceGeometry(state.stickers.filter(s=>s.p[0]===x&&s.p[1]===y&&s.p[2]===z),[x,y,z]):null;
+ const dims=shape?.dimensions??[1,1,1];
+ const pos:[number,number,number]=shape?shape.center as [number,number,number]:[(x-(size-1)/2)*1.02,(y-(size-1)/2)*1.02,(z-(size-1)/2)*1.02];
+ (geometry&&inLayer(geometry,[x,y,z])?moving:pieces).push(<mesh key={x+","+y+","+z} position={pos}><boxGeometry args={mirror?[dims[0]-.04,dims[1]-.04,dims[2]-.04]:[.96,.96,.96]}/>{colors.map((color,i)=><meshStandardMaterial key={i} attach={"material-"+i} color={mirror?(color==="#171717"?color:"#b9bdc4"):color} metalness={mirror?.65:0} roughness={mirror?.35:.7}/>)}</mesh>);
  }
  return <group scale={3/size}>{pieces}<group ref={pivot}>{moving}</group></group>;
 }

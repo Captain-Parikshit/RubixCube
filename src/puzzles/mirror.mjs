@@ -10,3 +10,15 @@ export function mirrorPieceDimensions(stickers){
  for(let i=0;i<3;i++)if(!dimensions[i])dimensions[i]=missing.shift().w[1];
  return dimensions;
 }
+
+// All three axes share a fixed mechanical rotation center. Each piece extends
+// asymmetrically around its logical slot center, rather than moving the slot.
+export function mirrorPieceGeometry(stickers,position){
+ const dimensions=mirrorPieceDimensions(stickers);
+ const center=position.map(v=>v-1);
+ for(const s of stickers){
+  const axis=s.n.findIndex(v=>v!==0);
+  center[axis]+=s.n[axis]*(dimensions[axis]-1)/2;
+ }
+ return {dimensions,center};
+}
