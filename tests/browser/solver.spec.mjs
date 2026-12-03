@@ -173,3 +173,26 @@ test("TPR solves a deterministic mixed 4x4 scramble",async({page})=>{
  await page.getByRole("button",{name:"Apply solution",exact:true}).click();
  await expect(status(page)).toContainText("Solved");
 });
+
+for(const length of [20,40,60])test("TPR verifies "+length+" seeded scramble moves",async({page})=>{
+ test.setTimeout(150000);
+ await page.goto("./");
+ await page.getByRole("button",{name:"Advanced Cube",exact:true}).click();
+ await page.getByRole("checkbox",{name:"Wide turns"}).check();
+ let seed=123456+length;
+ const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ let previous="";
+ for(let i=0;i<length;i++){
+  const faces=["R","L","U","D","F","B"].filter(f=>f!==previous);
+  const face=faces[Math.floor(random()*faces.length)];previous=face;
+  const move=face+"w"+["","'","2"][Math.floor(random()*3)];
+  await page.getByRole("button",{name:move,exact:true}).click();
+ }
+ await page.getByLabel("Time limit (ms)",{exact:true}).fill("30000");
+ const start=Date.now();
+ await page.getByRole("button",{name:"Solve full 4×4",exact:true}).click();
+ await expect(page.getByText(/Verified solution TPR verified/)).toBeVisible({timeout:90000});
+ console.log("TPR "+length+" moves wall ms: "+(Date.now()-start));
+ await page.getByRole("button",{name:"Apply solution",exact:true}).click();
+ await expect(status(page)).toContainText("Solved");
+});
