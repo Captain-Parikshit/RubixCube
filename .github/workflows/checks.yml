@@ -14,6 +14,14 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm test
       - run: npm run build
+      - name: 4x4 reduction benchmark
+        run: |
+          mkdir -p benchmark-results
+          node scripts/benchmark4.mjs | tee benchmark-results/reduction4.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reduction4-benchmark
+          path: benchmark-results/reduction4.jsonl
   native:
     runs-on: ubuntu-latest
     steps:

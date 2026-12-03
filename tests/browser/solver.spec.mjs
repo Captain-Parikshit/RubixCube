@@ -128,3 +128,21 @@ test("4x4 edge pairing restores reduction",async({page})=>{
  await expect(page.getByText("Correct center stickers: 24 / 24",{exact:true})).toBeVisible();
  await expect(page.getByText("Paired edges: 12 / 12",{exact:true})).toBeVisible();
 });
+
+test("one-click 4x4 solves a shallow wide scramble",async({page})=>{
+ await page.goto("/");
+ await page.getByRole("button",{name:"Advanced Cube",exact:true}).click();
+ await page.getByRole("checkbox",{name:"Wide turns"}).check();
+ await page.getByRole("button",{name:"Rw",exact:true}).click();
+ await page.getByRole("button",{name:"Solve full 4×4",exact:true}).click();
+ await expect(page.getByText("Verified solution",{exact:true})).toBeVisible({timeout:60000});
+ await page.getByRole("button",{name:"Apply solution",exact:true}).click();
+ await expect(page.getByText("Correct center stickers: 24 / 24",{exact:true})).toBeVisible();
+ await expect(page.getByText("Paired edges: 12 / 12",{exact:true})).toBeVisible();
+});
+test("excluded puzzles are absent from selectors",async({page})=>{
+ await page.goto("/");
+ await expect(page.getByRole("option",{name:"Skewb",exact:true})).toHaveCount(0);
+ await page.getByRole("button",{name:"Advanced Cube",exact:true}).click();
+ await expect(page.getByRole("option",{name:/5×5/})).toHaveCount(0);
+});
