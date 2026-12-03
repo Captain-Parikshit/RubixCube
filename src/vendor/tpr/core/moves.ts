@@ -52,7 +52,7 @@ export function applyFaceTurns(cube: CubieCube, turns: readonly FaceTurn[]): Cub
 }
 
 export function invertFaceTurns(turns: readonly FaceTurn[]): FaceTurn[] {
-  return turns.toReversed().map(({ face, turns: t }) => ({ face, turns: inverseTurns(t) }));
+  return [...turns].reverse().map(({ face, turns: t }) => ({ face, turns: inverseTurns(t) }));
 }
 
 export function inverseTurns(turns: Turns): Turns {

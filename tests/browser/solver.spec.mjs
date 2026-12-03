@@ -70,7 +70,7 @@ test("one-click 4x4 solves a shallow wide scramble",async({page})=>{
  await page.getByRole("checkbox",{name:"Wide turns"}).check();
  await page.getByRole("button",{name:"Rw",exact:true}).click();
  await page.getByRole("button",{name:"Solve full 4×4",exact:true}).click();
- await expect(page.getByText("Verified solution",{exact:true})).toBeVisible({timeout:60000});
+ await expect(page.getByText(/Verified solution TPR verified/)).toBeVisible({timeout:60000});
  await page.getByRole("button",{name:"Apply solution",exact:true}).click();
  await expect(page.getByText("Correct center stickers: 24 / 24",{exact:true})).toBeVisible();
  await expect(page.getByText("Paired edges: 12 / 12",{exact:true})).toBeVisible();
