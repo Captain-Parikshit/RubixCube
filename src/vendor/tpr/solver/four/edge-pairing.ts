@@ -26,9 +26,9 @@ const ORDER: readonly number[] = (() => {
 const COORD: readonly number[] = invert(ORDER);
 
 function invert(p: readonly number[]): number[] {
-  const out = new Array<number>(p.length);
-  p.forEach((x, i) => (out[x] = i));
-  return out;
+  const output = new Array<number>(p.length);
+  p.forEach((x, i) => (output[x] = i));
+  return output;
 }
 
 const N_PREFIX = 12 * 11 * 10 * 9;
@@ -57,9 +57,9 @@ const SYMS: readonly (readonly number[])[] = (() => {
   for (const axis of axes) {
     for (let signs = 0; signs < 8; signs++) {
       const map = (v: Vec3): Vec3 => {
-        const out: [number, number, number] = [0, 0, 0];
-        for (let i = 0; i < 3; i++) out[axis[i]] = v[i] * ((signs >> i) & 1 ? -1 : 1);
-        return out;
+        const output: [number, number, number] = [0, 0, 0];
+        for (let i = 0; i < 3; i++) output[axis[i]] = v[i] * ((signs >> i) & 1 ? -1 : 1);
+        return output;
       };
       const target = WING_FACELETS.map(([facelet]) => {
         const { position, normal } = stickerAt(4, facelet);
@@ -169,7 +169,7 @@ const INVERSE_SYM: readonly number[] = SYMS.map((a) => {
 const inverseSym = (s: number) => INVERSE_SYM[s];
 
 /** The first four entries from a prefix rank, the rest in increasing order. */
-function unrankPrefix(raw: number, out: Uint8Array): void {
+function unrankPrefix(raw: number, output: Uint8Array): void {
   const digits = [0, 0, 0, 0];
   for (let i = 3; i >= 0; i--) {
     digits[i] = raw % (12 - i);
@@ -177,12 +177,12 @@ function unrankPrefix(raw: number, out: Uint8Array): void {
   }
   let free = 0xfff;
   digits.forEach((d, i) => {
-    out[i] = nthFree(free, d);
-    free &= ~(1 << out[i]);
+    output[i] = nthFree(free, d);
+    free &= ~(1 << output[i]);
   });
   for (let i = 4; i < 12; i++) {
-    out[i] = nthFree(free, 0);
-    free &= ~(1 << out[i]);
+    output[i] = nthFree(free, 0);
+    free &= ~(1 << output[i]);
   }
 }
 
@@ -198,24 +198,24 @@ function nthFree(free: number, n: number): number {
 export const N_EDGE_STATES_PER_CLASS = N_SUFFIX;
 
 /** σ from its coordinate: class representative's prefix, the suffix rank, and even parity. */
-function unrankState(table: EdgePairingTable, index: number, out: Uint8Array): void {
+function unrankState(table: EdgePairingTable, index: number, output: Uint8Array): void {
   let rest = index % N_SUFFIX;
   const prefix = table.symToRaw[Math.floor(index / N_SUFFIX)];
-  unrankPrefix(prefix, out);
+  unrankPrefix(prefix, output);
   const digits = [0, 0, 0, 0, 0, 0];
   for (let i = 9; i >= 4; i--) {
     digits[i - 4] = rest % (12 - i);
     rest = Math.floor(rest / (12 - i));
   }
   let free = 0xfff;
-  for (let i = 0; i < 4; i++) free &= ~(1 << out[i]);
+  for (let i = 0; i < 4; i++) free &= ~(1 << output[i]);
   digits.forEach((d, k) => {
-    out[4 + k] = nthFree(free, d);
-    free &= ~(1 << out[4 + k]);
+    output[4 + k] = nthFree(free, d);
+    free &= ~(1 << output[4 + k]);
   });
-  out[10] = nthFree(free, 0);
-  out[11] = nthFree(free, 1);
-  if (oddPermutation(out)) [out[10], out[11]] = [out[11], out[10]];
+  output[10] = nthFree(free, 0);
+  output[11] = nthFree(free, 1);
+  if (oddPermutation(output)) [output[10], output[11]] = [output[11], output[10]];
 }
 
 function oddPermutation(p: Uint8Array): boolean {
