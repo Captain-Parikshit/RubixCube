@@ -1,3 +1,4 @@
+import PyraminxView from "./PyraminxView";
 import {useState,useRef,useEffect} from "react";
 import {solvedPyraminx,turnPyraminx,applyPyraminx,isPyraminxSolved,vertices,edges} from "./puzzles/pyraminx.mjs";
 type State=ReturnType<typeof solvedPyraminx>;
@@ -30,7 +31,7 @@ export default function Pyraminx(){
    {vs.map((v,i)=>{const w=vs[(i+1)%3],e=edges.findIndex(pair=>pair.includes(v)&&pair.includes(w)),piece=state.edges[e],a=pts[i],b=pts[(i+1)%3];const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];return <g key={e}><circle cx={mid[0]*.8+center[0]*.2} cy={mid[1]*.8+center[1]*.2} r="13" fill="#222"/><text x={mid[0]*.8+center[0]*.2} y={mid[1]*.8+center[1]*.2+4} fill="white" textAnchor="middle" fontSize="10">{piece.map(k=>vertices[k]).join("")}</text></g>;})}
    <text x={x} y={y+79} textAnchor="middle" fill="#111" fontSize="12">{vs.map(v=>state.axes[v]).join(" · ")}</text></g>;
  });
- return <section><h2>Pyraminx workspace</h2><svg viewBox="0 0 320 290" role="img" aria-label="Pyraminx state diagram" style={{width:"100%",maxWidth:440}}>{faces}</svg>
+ return <section><h2>Pyraminx workspace</h2><PyraminxView state={state}/><svg viewBox="0 0 320 290" role="img" aria-label="Pyraminx state diagram" style={{width:"100%",maxWidth:440}}>{faces}</svg>
  <p role="status">{isPyraminxSolved(state)?"Pyraminx solved":"Pyraminx scrambled"}</p>
  <div>{[...vertices,...vertices.map(v=>v.toLowerCase())].flatMap(v=>[v,v+"'"]).map(m=><button key={m} onClick={()=>change(turnPyraminx(state,m))}>{m}</button>)}</div>
  <button onClick={()=>change(applyPyraminx(state,Array.from({length:10},()=>vertices[Math.floor(Math.random()*4)]+(Math.random()<.5?"'":""))))}>Scramble Pyraminx</button>
