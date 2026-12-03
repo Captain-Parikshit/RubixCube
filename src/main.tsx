@@ -90,7 +90,7 @@ function Workspace({size,quality}:{size:number;quality:string}){
   const w=new Worker(new URL("./engine/worker.ts",import.meta.url),{type:"module"});worker.current=w;
   w.onmessage=(e:MessageEvent<SolverResult>)=>{if(worker.current!==w)return;setResult(e.data);cancel();};
   w.onerror=(e)=>{if(worker.current!==w)return;setResult({status:"error",message:e.message});cancel();};
-  w.postMessage({state:h.state,options:(mode==="centers"||mode==="edges")?{algorithm:mode,depth:Math.min(depth,8),nodes,ms}:{algorithm,depth,nodes,ms}});
+  w.postMessage({state:h.state,options:(mode==="centers"||mode==="edges")?{algorithm:mode,depth:Math.min(depth,8),nodes,ms}:{algorithm:mode,depth,nodes,ms}});
  }
  const twoPhase=algorithm==="twophase";
  const maxDepth=twoPhase?30:12,maxNodes=twoPhase?2000000:20000,maxMs=twoPhase?30000:10000;

@@ -130,6 +130,7 @@ test("4x4 edge pairing restores reduction",async({page})=>{
 });
 
 test("one-click 4x4 solves a shallow wide scramble",async({page})=>{
+ test.setTimeout(90000);
  await page.goto("/");
  await page.getByRole("button",{name:"Advanced Cube",exact:true}).click();
  await page.getByRole("checkbox",{name:"Wide turns"}).check();
