@@ -24,3 +24,25 @@ input[type=range]{max-width:100%}
  button,select{min-height:44px}
  .viewport{height:300px}
 }
+
+/* Desktop workbench: keep the puzzle and solver visible together. */
+main{max-width:1800px;padding:20px}
+.workspace{grid-template-columns:minmax(0,1fr)}
+.solver-dashboard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
+.puzzle-panel,.analysis-panel{min-width:0}
+.puzzle-panel{position:sticky;top:12px}
+.analysis-panel>section:first-child{margin-top:0}
+.puzzle-panel .viewport{height:clamp(300px,46vh,520px);margin-top:0}
+.algorithm-summary{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.algorithm-summary h2,.algorithm-summary h3{margin:0}
+.algorithm-summary .algorithm{padding:6px 10px;border:1px solid #42536b;border-radius:8px;gap:8px}
+.algorithm-summary p{flex-basis:100%;margin:0}
+.benchmark table{table-layout:fixed;font-variant-numeric:tabular-nums;font-size:.8rem}
+.benchmark th,.benchmark td{white-space:normal;overflow-wrap:anywhere;padding:8px 4px;text-align:right}
+.benchmark th:nth-child(1),.benchmark td:nth-child(1){width:21%;text-align:left}
+.benchmark th:nth-child(2),.benchmark td:nth-child(2){width:19%;text-align:left}
+.benchmark tbody tr:nth-child(odd){background:#202e42}
+.benchmark td[data-status="solved"]{color:#86efac}
+.benchmark td[data-status="node_limit"],.benchmark td[data-status="depth_limit"],.benchmark td[data-status="timeout"]{color:#fcd34d}
+@media(max-width:1050px){.solver-dashboard{grid-template-columns:minmax(0,1fr)}.puzzle-panel{position:static}}
+@media(max-width:600px){main{padding:10px}.benchmark table{min-width:540px}.benchmark-scroll{overflow-x:auto}}

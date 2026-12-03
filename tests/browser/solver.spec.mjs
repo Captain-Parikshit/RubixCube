@@ -200,3 +200,13 @@ test("mobile puzzle workspaces fit the viewport",async({page})=>{
  await page.getByRole("button",{name:"Advanced Cube",exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
+
+test("desktop puzzle and solver are side by side",async({page})=>{
+ await page.setViewportSize({width:1440,height:900});
+ await page.goto("./");
+ const puzzle=await page.locator(".puzzle-panel").boundingBox();
+ const solver=await page.locator(".analysis-panel").boundingBox();
+ expect(puzzle).not.toBeNull();expect(solver).not.toBeNull();
+ expect(solver.x).toBeGreaterThanOrEqual(puzzle.x+puzzle.width);
+ expect(Math.abs(solver.y-puzzle.y)).toBeLessThan(5);
+});
