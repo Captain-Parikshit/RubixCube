@@ -6,6 +6,7 @@
 #include "idastar.hpp"
 #include "two_phase_solver.hpp"
 #include <array>
+#include <limits>
 #include <stdexcept>
 static std::array<unsigned char,54> input;
 static cubemind::Result result;
@@ -13,12 +14,12 @@ extern "C" {
 unsigned char* solver_input(){return input.data();}
 int solver_run(int size,int dfs,int nodes,int depth,int ms){
  result=cubemind::Result{};
- if(dfs<0||dfs>6||size<2||size>3||nodes<1||nodes>(dfs==6?2000000:20000)||depth<0||depth>(dfs==6?30:12)||ms<1||ms>(dfs==6?30000:10000))return 6;
+ if(dfs<0||dfs>6||size<2||size>3||nodes<1||nodes>(dfs==6||dfs==5?10000000:200000)||depth<0||depth>30||ms<0)return 6;
  if(dfs==6&&size!=3)return 6;
  cubemind::Cube cube(size);auto state=cube.initial();int counts[6]={};
  for(size_t i=0;i<state.size();++i){int c=input[i];if(c>5)return 6;state[i].color=c;++counts[c];}
  for(int c:counts)if(c!=size*size)return 6;
- cubemind::Limits limits{size_t(nodes),size_t(depth),double(ms)};
+ cubemind::Limits limits{size_t(nodes),size_t(depth),ms==0?std::numeric_limits<double>::infinity():double(ms)};
  if(dfs==6){
   try{
    static const cubemind::PhasePruning first;

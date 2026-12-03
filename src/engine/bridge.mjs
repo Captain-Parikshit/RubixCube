@@ -28,7 +28,7 @@ export function solve(wasm,state,{dfs=false,algorithm=dfs?"dfs":"bfs",nodes=2000
  const moves=[];
  if(status==="solved"){
   const length=wasm.solver_length();
-  if(!Number.isInteger(length)||length<0||length>(algorithm==="twophase"?30:12))throw Error("Invalid solution length");
+  if(!Number.isInteger(length)||length<0||length>30)throw Error("Invalid solution length");
   for(let i=0;i<length;i++){
    const m=wasm.solver_move(i);
    if(!Number.isInteger(m)||m<0||m>=18)throw Error("Invalid solver move");

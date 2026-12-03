@@ -77,3 +77,8 @@ assert.equal(solve(wasm,applyMoves(solved(3),["R"]),{algorithm:"twophase",nodes:
  const recovered=solve(wasm,applyMoves(solved(3),["R","U"]),{algorithm:"twophase",depth:24,nodes:500000,ms:15000});
  assert.equal(recovered.status,"solved");
  assert.ok(isSolved(applyMoves(applyMoves(solved(3),["R","U"]),recovered.moves)));
+
+for(const algorithm of ["dfs","bfs","astar","idastar","twophase"]){
+ const r=solve(wasm,solved(3),{algorithm,depth:30,nodes:200000,ms:0});
+ assert.equal(r.status,"solved");
+}
