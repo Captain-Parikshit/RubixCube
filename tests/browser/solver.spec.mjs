@@ -13,6 +13,11 @@ test("solve all retains scramble and selected solution plays",async({page})=>{
  await expect(page.getByText("Verified solution",{exact:true})).toBeVisible();
  await page.getByRole("button",{name:"Play solution",exact:true}).click();
  await expect(status(page)).toContainText("Solved");
+ await page.getByRole("button",{name:"Previous move",exact:true}).click();
+ await expect(status(page)).toContainText("Scrambled");
+ await expect(page.getByRole("button",{name:"Previous move",exact:true})).toBeDisabled();
+ await page.getByRole("button",{name:"Next move",exact:true}).click();
+ await expect(status(page)).toContainText("Solved");
  await page.getByRole("button",{name:"Undo",exact:true}).click();
  await expect(status(page)).toContainText("Scrambled");
 });
@@ -155,4 +160,16 @@ test("cube algorithm cards match requested set",async({page})=>{
   await page.getByLabel("Puzzle",{exact:true}).selectOption(id);
   await expect(page.locator(".algorithm-card strong")).toHaveText(["DFS","BFS","A*","IDA*",...(id==="cube2"?[]:["Kociemba"])]);
  }
+});
+test("TPR solves a deterministic mixed 4x4 scramble",async({page})=>{
+ test.setTimeout(120000);
+ await page.goto("./");
+ await page.getByRole("button",{name:"Advanced Cube",exact:true}).click();
+ await page.getByRole("checkbox",{name:"Wide turns"}).check();
+ for(const move of ["Rw","Uw","Fw","Lw","Dw","Bw","Rw","Fw","Uw","Lw"])await page.getByRole("button",{name:move,exact:true}).click();
+ await page.getByLabel("Time limit (ms)",{exact:true}).fill("30000");
+ await page.getByRole("button",{name:"Solve full 4×4",exact:true}).click();
+ await expect(page.getByText(/Verified solution TPR verified/)).toBeVisible({timeout:90000});
+ await page.getByRole("button",{name:"Apply solution",exact:true}).click();
+ await expect(status(page)).toContainText("Solved");
 });
