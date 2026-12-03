@@ -1,7 +1,7 @@
 import {test,expect} from "@playwright/test";
 const status=page=>page.getByRole("status").filter({hasText:/^(Solved|Scrambled) ·/});
 test("scramble, solve, apply and undo",async({page})=>{
- await page.goto("/");
+ await page.goto("./");
  await expect(status(page)).toHaveText("Solved · 0 actions");
  await page.getByRole("spinbutton",{name:"Scramble length"}).fill("1");
  await page.getByRole("button",{name:"Scramble",exact:true}).click();
@@ -15,7 +15,7 @@ test("scramble, solve, apply and undo",async({page})=>{
  await expect(status(page)).toContainText("Scrambled");
 });
 test("bounded search and stale result invalidation",async({page})=>{
- await page.goto("/");
+ await page.goto("./");
  await page.getByRole("button",{name:"R",exact:true}).click();
  await page.getByRole("spinbutton",{name:"Depth",exact:true}).fill("0");
  await page.getByRole("button",{name:"Solve current state"}).click();
@@ -28,7 +28,7 @@ test("bounded search and stale result invalidation",async({page})=>{
 });
 test("cancel an active worker and allow a new request",async({page})=>{
  await page.route("**/wasm/core.mjs",async route=>{await new Promise(r=>setTimeout(r,1000));await route.continue().catch(()=>{});});
- await page.goto("/");
+ await page.goto("./");
  await page.getByRole("button",{name:"R",exact:true}).click();
  await page.getByRole("button",{name:"Solve current state"}).click();
  await page.getByRole("button",{name:"Cancel",exact:true}).click();
@@ -38,7 +38,7 @@ test("cancel an active worker and allow a new request",async({page})=>{
 });
 
 test("solution playback completes and remains undoable",async({page})=>{
- await page.goto("/");
+ await page.goto("./");
  await page.getByRole("button",{name:"R",exact:true}).click();
  await page.getByRole("button",{name:"U",exact:true}).click();
  await page.getByRole("button",{name:"Solve current state"}).click();
@@ -52,7 +52,7 @@ test("solution playback completes and remains undoable",async({page})=>{
 });
 
 test("IDDFS solves a two-move scramble",async({page})=>{
- await page.goto("/");
+ await page.goto("./");
  await page.getByRole("button",{name:"R",exact:true}).click();
  await page.getByRole("button",{name:"U",exact:true}).click();
  await page.getByRole("combobox",{name:"Algorithm"}).selectOption("iddfs");
@@ -63,7 +63,7 @@ test("IDDFS solves a two-move scramble",async({page})=>{
 });
 
 test("IDA* solves and applies a two-move scramble",async({page})=>{
- await page.goto("/");
+ await page.goto("./");
  await page.getByRole("button",{name:"R",exact:true}).click();
  await page.getByRole("button",{name:"U",exact:true}).click();
  await page.getByRole("combobox",{name:"Algorithm"}).selectOption("idastar");
@@ -74,7 +74,7 @@ test("IDA* solves and applies a two-move scramble",async({page})=>{
 });
 
 test("experimental two-phase solver applies a verified solution",async({page})=>{
- await page.goto("/");
+ await page.goto("./");
  await page.getByRole("button",{name:"R",exact:true}).click();
  await page.getByRole("button",{name:"U",exact:true}).click();
  await page.getByRole("combobox",{name:"Algorithm"}).selectOption("twophase");
@@ -85,7 +85,7 @@ test("experimental two-phase solver applies a verified solution",async({page})=>
 });
 
 test("comparison completes, exports and resets on cube changes",async({page})=>{
- await page.goto("/");
+ await page.goto("./");
  await page.getByRole("button",{name:"Compare algorithms",exact:true}).click();
  await expect(page.getByText("7 / 7 solved",{exact:true})).toBeVisible({timeout:60000});
  const download=page.waitForEvent("download");
@@ -96,7 +96,7 @@ test("comparison completes, exports and resets on cube changes",async({page})=>{
 });
 
 test("reduced 4x4 solves through WASM",async({page})=>{
- await page.goto("/");
+ await page.goto("./");
  await page.getByRole("button",{name:"Advanced Cube",exact:true}).click();
  await page.getByRole("button",{name:"R",exact:true}).click();
  await page.getByRole("button",{name:"Solve reduced 4×4",exact:true}).click();
@@ -106,7 +106,7 @@ test("reduced 4x4 solves through WASM",async({page})=>{
 });
 
 test("4x4 center search applies verified center sequence",async({page})=>{
- await page.goto("/");
+ await page.goto("./");
  await page.getByRole("button",{name:"Advanced Cube",exact:true}).click();
  await page.getByRole("checkbox",{name:"Wide turns"}).check();
  await page.getByRole("button",{name:"Rw",exact:true}).click();
@@ -118,7 +118,7 @@ test("4x4 center search applies verified center sequence",async({page})=>{
 });
 
 test("4x4 edge pairing restores reduction",async({page})=>{
- await page.goto("/");
+ await page.goto("./");
  await page.getByRole("button",{name:"Advanced Cube",exact:true}).click();
  await page.getByRole("checkbox",{name:"Wide turns"}).check();
  await page.getByRole("button",{name:"Rw",exact:true}).click();
@@ -131,7 +131,7 @@ test("4x4 edge pairing restores reduction",async({page})=>{
 
 test("one-click 4x4 solves a shallow wide scramble",async({page})=>{
  test.setTimeout(90000);
- await page.goto("/");
+ await page.goto("./");
  await page.getByRole("button",{name:"Advanced Cube",exact:true}).click();
  await page.getByRole("checkbox",{name:"Wide turns"}).check();
  await page.getByRole("button",{name:"Rw",exact:true}).click();
@@ -142,14 +142,14 @@ test("one-click 4x4 solves a shallow wide scramble",async({page})=>{
  await expect(page.getByText("Paired edges: 12 / 12",{exact:true})).toBeVisible();
 });
 test("excluded puzzles are absent from selectors",async({page})=>{
- await page.goto("/");
+ await page.goto("./");
  await expect(page.getByRole("option",{name:"Skewb",exact:true})).toHaveCount(0);
  await page.getByRole("button",{name:"Advanced Cube",exact:true}).click();
  await expect(page.getByRole("option",{name:/5×5/})).toHaveCount(0);
 });
 
 test("Pyraminx workspace solves a main turn and tip",async({page})=>{
- await page.goto("/");
+ await page.goto("./");
  await page.getByLabel("Puzzle",{exact:true}).selectOption("pyraminx");
  await page.getByRole("button",{name:"U",exact:true}).click();
  await page.getByRole("button",{name:"l",exact:true}).click();
@@ -161,7 +161,7 @@ test("Pyraminx workspace solves a main turn and tip",async({page})=>{
 });
 
 test("Pyraminx solution playback reaches solved state",async({page})=>{
- await page.goto("/");
+ await page.goto("./");
  await page.getByLabel("Puzzle",{exact:true}).selectOption("pyraminx");
  await page.getByRole("button",{name:"U",exact:true}).click();
  await page.getByRole("button",{name:"Solve Pyraminx",exact:true}).click();
@@ -171,7 +171,7 @@ test("Pyraminx solution playback reaches solved state",async({page})=>{
 });
 
 test("Pyraminx worker honors configured depth",async({page})=>{
- await page.goto("/");
+ await page.goto("./");
  await page.getByLabel("Puzzle",{exact:true}).selectOption("pyraminx");
  await page.getByRole("button",{name:"U",exact:true}).click();
  await page.getByLabel("Maximum depth",{exact:true}).fill("0");
@@ -180,7 +180,7 @@ test("Pyraminx worker honors configured depth",async({page})=>{
 });
 
 test("Mirror Cube uses shared solver and restores solved state",async({page})=>{
- await page.goto("/");
+ await page.goto("./");
  await page.getByLabel("Puzzle",{exact:true}).selectOption("mirror");
  await expect(page.getByLabel("Mirror Cube preview",{exact:true})).toBeVisible();
  await page.getByRole("button",{name:"R",exact:true}).click();
@@ -192,7 +192,7 @@ test("Mirror Cube uses shared solver and restores solved state",async({page})=>{
 
 test("mobile puzzle workspaces fit the viewport",async({page})=>{
  await page.setViewportSize({width:375,height:812});
- await page.goto("/");
+ await page.goto("./");
  for(const puzzle of ["cube3","cube2","mirror","pyraminx"]){
   await page.getByLabel("Puzzle",{exact:true}).selectOption(puzzle);
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
