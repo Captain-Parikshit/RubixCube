@@ -6,6 +6,7 @@ export const puzzles = [
 {id:"cube4",name:"4×4 Rubik's Revenge",size:4,section:"advanced"},
 ] as const;
 export function algorithms(id:string): string[] {
+ if(id==="pyraminx") return ["BFS","Bidirectional BFS"];
  if(id==="cube4") return ["Reduction"];
  return ["BFS","DFS","A*","IDA*",id==="cube3"||id==="mirror"?"Kociemba":"Bidirectional BFS"];
 }
