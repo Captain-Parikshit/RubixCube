@@ -8,10 +8,10 @@ test("mirror layers have unequal widths and equal total axis length",()=>{
 test("mirror corner dimensions follow cubie orientation",()=>{
  const s=solved(3),p=s.stickers.filter(x=>x.p.every(v=>v===2));
  const dims=mirrorPieceDimensions(p);
- assert.deepEqual(dims,[1.4,1.05,.85]);
+ assert.deepEqual(dims,[1.35,.75,1.2]);
  const moved=applyMove({size:3,stickers:p},"R");
  const rotated=mirrorPieceDimensions(moved.stickers);
- assert.deepEqual(rotated,[1.4,.85,1.05]);
+ assert.deepEqual(rotated,[1.35,1.2,.75]);
 });
 
 test("corner geometry rotates about the fixed mechanical center",()=>{
@@ -21,4 +21,33 @@ test("corner geometry rotates about the fixed mechanical center",()=>{
  const b=mirrorPieceGeometry(moved,moved[0].p);
  assert.deepEqual(b.dimensions,[a.dimensions[0],a.dimensions[2],a.dimensions[1]]);
  assert.deepEqual(b.center,[a.center[0],a.center[2],-a.center[1]]);
+});
+
+test("all visible cubies rotate rigidly under every outer quarter turn",()=>{
+ const initial=solved(3);
+ for(const move of ["R","L","U","D","F","B"]){
+  const axis="RLUDFB".indexOf(move)>>1,sign="RLUDFB".indexOf(move)%2?-1:1;
+  const a=(axis+1)%3,b=(axis+2)%3;
+  for(let x=0;x<3;x++)for(let y=0;y<3;y++)for(let z=0;z<3;z++){
+   const p=[x,y,z];if(p[axis]!== (sign===1?2:0))continue;
+   const stickers=initial.stickers.filter(s=>s.p.every((v,i)=>v===p[i]));
+   const before=mirrorPieceGeometry(stickers,p);
+   const next=applyMove({size:3,stickers},move).stickers;
+   const after=mirrorPieceGeometry(next,next[0].p);
+   const center=[...before.center],dims=[...before.dimensions];
+   center[a]=sign*before.center[b];center[b]=-sign*before.center[a];
+   dims[a]=before.dimensions[b];dims[b]=before.dimensions[a];
+   assert.deepEqual(after.dimensions,dims);
+   assert.ok(after.center.every((v,i)=>Math.abs(v-center[i])<1e-9));
+  }
+ }
+});
+test("solved cubies meet at common layer boundaries",()=>{
+ const state=solved(3);
+ for(let axis=0;axis<3;axis++)for(let layer=0;layer<2;layer++){
+  const p=[2,2,2];p[axis]=layer;const q=[...p];q[axis]++;
+  const geometry=p=>mirrorPieceGeometry(state.stickers.filter(s=>s.p.every((v,i)=>v===p[i])),p);
+  const a=geometry(p),b=geometry(q);
+  assert.ok(Math.abs(a.center[axis]+a.dimensions[axis]/2-b.center[axis]+b.dimensions[axis]/2)<1e-9);
+ }
 });

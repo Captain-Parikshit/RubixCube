@@ -1,5 +1,5 @@
 // Unequal layer widths along each solved axis, normalized to a 3-unit cube.
-export const mirrorWidths=[[0.65,0.95,1.4],[1.25,0.7,1.05],[0.8,1.35,0.85]];
+export const mirrorWidths=[[0.65,1,1.35],[1.25,1,0.75],[0.8,1,1.2]];
 export function mirrorPieceDimensions(stickers){
  const dimensions=[0,0,0],used=new Set();
  for(const s of stickers){
