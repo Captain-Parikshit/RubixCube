@@ -6,6 +6,7 @@
 #include "idastar.hpp"
 #include "two_phase_solver.hpp"
 #include <array>
+#include <stdexcept>
 static std::array<unsigned char,54> input;
 static cubemind::Result result;
 extern "C" {
@@ -24,6 +25,7 @@ int solver_run(int size,int dfs,int nodes,int depth,int ms){
    static const cubemind::PhaseTwoPruning second;
    result=cubemind::twoPhaseSolve(cube,state,first,second,limits);
   }catch(const std::invalid_argument&){return 6;}
+  catch(const std::out_of_range&){return 6;}
  }else result=dfs==5?cubemind::idastar(cube,state,limits):dfs==4?cubemind::astar(cube,state,limits):dfs==3?cubemind::bidirectional(cube,state,limits):dfs==2?cubemind::iddfs(cube,state,limits):cubemind::search(cube,state,dfs==1,limits);
  if(result.status=="invalid")return 6;
  if(result.status=="solved")return 0;

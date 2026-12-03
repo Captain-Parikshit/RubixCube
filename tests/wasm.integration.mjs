@@ -69,3 +69,11 @@ for(const moves of [[],["R"],["R","U","F"],["U","R2","D","F2","L2","U2"]]){
 }
 assert.equal(solve(wasm,solved(2),{algorithm:"twophase"}).status,"invalid");
 assert.equal(solve(wasm,applyMoves(solved(3),["R"]),{algorithm:"twophase",nodes:1,depth:24}).status,"node_limit");
+
+ // Invalid ABI requests must clear any previous solution and permit recovery.
+ assert.equal(wasm.solver_run(3,6,0,24,1000),6);
+ assert.equal(wasm.solver_length(),0);
+ assert.equal(wasm.solver_move(0),-1);
+ const recovered=solve(wasm,applyMoves(solved(3),["R","U"]),{algorithm:"twophase",depth:24,nodes:500000,ms:15000});
+ assert.equal(recovered.status,"solved");
+ assert.ok(isSolved(applyMoves(applyMoves(solved(3),["R","U"]),recovered.moves)));
