@@ -4,6 +4,7 @@ import {solveCenters} from "../puzzles/centers.mjs";
 import {applyMoves} from "../puzzles/cube.mjs";
 import {analyzeReduction} from "../puzzles/reduction.mjs";
 import {solveEdges} from "../puzzles/edges.mjs";
+import {correctParity} from "../puzzles/correctParity.mjs";
 let engine:ReturnType<typeof loadWasm>|undefined;
 self.onmessage=async(event)=>{
  try{
@@ -17,6 +18,10 @@ self.onmessage=async(event)=>{
    const result=solveEdges(state,options);
    if(result.status==="solved"&&!analyzeReduction(applyMoves(state,result.moves)).ready)throw Error("Edge pairing validation failed");
    self.postMessage({...result,message:result.status==="solved"?"Edges paired; centers restored; parity may remain":undefined});return;
+  }
+  if(options.algorithm==="parity"){
+   const result=correctParity(state);
+   self.postMessage({...result,message:result.status==="solved"?"Parity corrected; cube may remain unsolved":result.message});return;
   }
   const url=new URL(import.meta.env.BASE_URL+"wasm/core.mjs",self.location.origin).href;
   engine??=import(/* @vite-ignore */ url).then(m=>loadWasm(m.default));
