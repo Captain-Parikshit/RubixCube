@@ -23,6 +23,25 @@ jobs:
         with:
           name: reduction4-benchmark
           path: benchmark-results/*.jsonl
+  tpr-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - name: Seeded TPR benchmark
+        run: |
+          mkdir -p benchmark-results
+          set -o pipefail
+          node scripts/benchmarkTpr4.mjs | tee benchmark-results/tpr4.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tpr4-benchmark
+          path: benchmark-results/tpr4.jsonl
   native:
     runs-on: ubuntu-latest
     steps:
