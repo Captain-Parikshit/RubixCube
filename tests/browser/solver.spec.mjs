@@ -200,3 +200,17 @@ for(const length of [20,40,60])test("TPR verifies "+length+" seeded scramble mov
  await page.getByRole("button",{name:"Apply solution",exact:true}).click();
  await expect(status(page)).toContainText("Solved");
 });
+
+test("Pyraminx uses side-by-side desktop panels without state diagram",async({page})=>{
+ await page.setViewportSize({width:1440,height:900});
+ await page.goto("./");
+ await page.getByLabel("Puzzle",{exact:true}).selectOption("pyraminx");
+ await expect(page.getByRole("img",{name:"Pyraminx state diagram"})).toHaveCount(0);
+ const puzzle=page.locator(".pyraminx-dashboard .puzzle-panel"),solver=page.locator(".pyraminx-dashboard .analysis-panel");
+ await expect(puzzle).toBeVisible();await expect(solver).toBeVisible();
+ const a=await puzzle.boundingBox(),b=await solver.boundingBox();
+ expect(b.x).toBeGreaterThanOrEqual(a.x+a.width-1);
+ await page.setViewportSize({width:390,height:844});
+ const c=await puzzle.boundingBox(),d=await solver.boundingBox();
+ expect(d.y).toBeGreaterThanOrEqual(c.y+c.height-1);
+});
