@@ -9,6 +9,7 @@ export default function Pyraminx(){
  const [cursor,setCursor]=useState(0),[algorithm,setAlgorithm]=useState("bidirectional");
  const [result,setResult]=useState<Result|null>(null),[busy,setBusy]=useState(false);
  const worker=useRef<Worker|null>(null);
+ const [depth,setDepth]=useState(15),[nodes,setNodes]=useState(200000),[ms,setMs]=useState(3000);
  const [speed,setSpeed]=useState(400),[playing,setPlaying]=useState(false);
  const timer=useRef<ReturnType<typeof setInterval>|null>(null);
  function stopPlayback(){if(timer.current!==null)clearInterval(timer.current);timer.current=null;setPlaying(false);}
@@ -23,7 +24,7 @@ export default function Pyraminx(){
   const w=new Worker(new URL("./engine/pyraminxWorker.ts",import.meta.url),{type:"module"});worker.current=w;
   w.onmessage=e=>{if(worker.current!==w)return;setResult(e.data);cancel();};
   w.onerror=e=>{if(worker.current!==w)return;setResult({status:"error",message:e.message});cancel();};
-  w.postMessage({state,algorithm});
+  w.postMessage({state,algorithm,limits:{depth,nodes,ms}});
  }
  const faces=[0,1,2,3].map(face=>{
   const vs=[0,1,2,3].filter(v=>v!==face);
@@ -41,6 +42,6 @@ export default function Pyraminx(){
  <button onClick={()=>change(applyPyraminx(state,Array.from({length:10},()=>vertices[Math.floor(Math.random()*4)]+(Math.random()<.5?"'":""))))}>Scramble Pyraminx</button>
  <button disabled={cursor===0} onClick={()=>navigate(cursor-1)}>Undo</button><button disabled={cursor===history.length-1} onClick={()=>navigate(cursor+1)}>Redo</button><button onClick={()=>change(solvedPyraminx())}>Reset</button>
  <label>Playback interval <input type="range" min={100} max={1000} step={100} value={speed} disabled={playing} onChange={e=>setSpeed(Number(e.target.value))}/>{speed} ms</label><button disabled={!playing} onClick={()=>{stopPlayback();setResult(null);}}>Stop playback</button><label>Algorithm <select value={algorithm} onChange={e=>{cancel();setResult(null);setAlgorithm(e.target.value);}}><option value="bfs">BFS</option><option value="bidirectional">Bidirectional BFS</option></select></label>
- <button disabled={busy||playing} onClick={solve}>Solve Pyraminx</button><button disabled={!busy} onClick={cancel}>Cancel</button>
+ <label>Maximum depth <input type="number" min={0} max={30} value={depth} onChange={e=>setDepth(Math.max(0,Math.min(30,Number(e.target.value))))}/></label><label>Node budget <input type="number" min={1} max={500000} value={nodes} onChange={e=>setNodes(Math.max(1,Math.min(500000,Number(e.target.value))))}/></label><label>Time budget (ms) <input type="number" min={1} max={30000} value={ms} onChange={e=>setMs(Math.max(1,Math.min(30000,Number(e.target.value))))}/></label><button disabled={busy||playing} onClick={solve}>Solve Pyraminx</button><button disabled={!busy} onClick={cancel}>Cancel</button>
  {busy&&<p role="status">Searching…</p>}{result&&<div role="status"><p>{result.status==="solved"?"Verified Pyraminx solution":result.status} {result.message}</p><p>{result.moves?.join(" ")}</p><p>Visited: {result.visited} · {result.ms?.toFixed(1)} ms</p>{result.status==="solved"&&!!result.moves?.length&&<><button disabled={playing} onClick={()=>change(applyPyraminx(state,result.moves!))}>Apply solution</button><button disabled={playing} onClick={play}>Play solution</button></>}</div>}</section>;
 }

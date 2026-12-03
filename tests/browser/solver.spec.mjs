@@ -169,3 +169,12 @@ test("Pyraminx solution playback reaches solved state",async({page})=>{
  await page.getByRole("button",{name:"Play solution",exact:true}).click();
  await expect(page.getByText("Pyraminx solved",{exact:true})).toBeVisible();
 });
+
+test("Pyraminx worker honors configured depth",async({page})=>{
+ await page.goto("/");
+ await page.getByLabel("Puzzle",{exact:true}).selectOption("pyraminx");
+ await page.getByRole("button",{name:"U",exact:true}).click();
+ await page.getByLabel("Maximum depth",{exact:true}).fill("0");
+ await page.getByRole("button",{name:"Solve Pyraminx",exact:true}).click();
+ await expect(page.getByText("depth_limit",{exact:true})).toBeVisible();
+});

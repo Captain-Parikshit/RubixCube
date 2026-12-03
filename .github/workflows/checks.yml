@@ -18,10 +18,11 @@ jobs:
         run: |
           mkdir -p benchmark-results
           node scripts/benchmark4.mjs | tee benchmark-results/reduction4.jsonl
+          node scripts/benchmarkPyraminx.mjs | tee benchmark-results/pyraminx.jsonl
       - uses: actions/upload-artifact@v4
         with:
           name: reduction4-benchmark
-          path: benchmark-results/reduction4.jsonl
+          path: benchmark-results/*.jsonl
   native:
     runs-on: ubuntu-latest
     steps:
