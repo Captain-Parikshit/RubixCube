@@ -4,3 +4,23 @@
 .benchmark{margin-top:1rem}.benchmark-scroll{overflow-x:auto}.benchmark table{border-collapse:collapse;width:100%;font-size:.85rem}.benchmark th,.benchmark td{padding:.5rem;text-align:left;border-bottom:1px solid #64748b;white-space:nowrap}.benchmark button{margin-right:.5rem}
 
 .benchmark-bar{display:grid;grid-template-columns:10rem 1fr;gap:.5rem;align-items:center}.benchmark-bar meter{width:100%}
+
+/* Keep nested grids and long solver results inside the viewport. */
+.workspace{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.workspace>section,.workspace>aside,section,.benchmark-scroll{min-width:0}
+section section{margin-top:16px}
+label{margin-block:8px}
+select{max-width:100%}
+p,[role=status]{overflow-wrap:anywhere}
+.pyraminx-controls{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px}
+.pyraminx-controls button{min-width:44px;min-height:44px}
+.playback-controls{padding:12px;border:1px solid #42536b;border-radius:10px;margin-block:12px}
+input[type=range]{max-width:100%}
+@media(max-width:760px){
+ .workspace{grid-template-columns:minmax(0,1fr)}
+ section,aside{padding:12px}
+ nav{flex-wrap:wrap}
+ .benchmark-bar{grid-template-columns:minmax(0,1fr)}
+ button,select{min-height:44px}
+ .viewport{height:300px}
+}

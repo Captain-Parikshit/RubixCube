@@ -189,3 +189,14 @@ test("Mirror Cube uses shared solver and restores solved state",async({page})=>{
  await page.getByRole("button",{name:"Apply solution",exact:true}).click();
  await expect(status(page)).toContainText("Solved");
 });
+
+test("mobile puzzle workspaces fit the viewport",async({page})=>{
+ await page.setViewportSize({width:375,height:812});
+ await page.goto("/");
+ for(const puzzle of ["cube3","cube2","mirror","pyraminx"]){
+  await page.getByLabel("Puzzle",{exact:true}).selectOption(puzzle);
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+ }
+ await page.getByRole("button",{name:"Advanced Cube",exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});

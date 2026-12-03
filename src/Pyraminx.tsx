@@ -39,7 +39,7 @@ export default function Pyraminx(){
  });
  return <section><h2>Pyraminx workspace</h2><PyraminxView state={state} animation={animation}/><svg viewBox="0 0 320 290" role="img" aria-label="Pyraminx state diagram" style={{width:"100%",maxWidth:440}}>{faces}</svg>
  <p role="status">{isPyraminxSolved(state)?"Pyraminx solved":"Pyraminx scrambled"}</p>
- <div>{[...vertices,...vertices.map(v=>v.toLowerCase())].flatMap(v=>[v,v+"'"]).map(m=><button key={m} onClick={()=>change(turnPyraminx(state,m))}>{m}</button>)}</div>
+ <div className="pyraminx-controls">{[...vertices,...vertices.map(v=>v.toLowerCase())].flatMap(v=>[v,v+"'"]).map(m=><button key={m} onClick={()=>change(turnPyraminx(state,m))}>{m}</button>)}</div>
  <button onClick={()=>change(applyPyraminx(state,Array.from({length:10},()=>vertices[Math.floor(Math.random()*4)]+(Math.random()<.5?"'":""))))}>Scramble Pyraminx</button>
  <button disabled={cursor===0} onClick={()=>navigate(cursor-1)}>Undo</button><button disabled={cursor===history.length-1} onClick={()=>navigate(cursor+1)}>Redo</button><button onClick={()=>change(solvedPyraminx())}>Reset</button>
  <label>Playback interval <input type="range" min={100} max={1000} step={100} value={speed} disabled={playing} onChange={e=>setSpeed(Number(e.target.value))}/>{speed} ms</label><button disabled={!playing} onClick={()=>{stopPlayback();setResult(null);}}>Stop playback</button><label>Algorithm <select value={algorithm} disabled={playing||busy} onChange={e=>{cancel();setResult(null);setAlgorithm(e.target.value);}}><option value="bfs">BFS</option><option value="bidirectional">Bidirectional BFS</option></select></label>

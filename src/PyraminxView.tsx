@@ -17,9 +17,11 @@ export default function PyraminxView({state,animation}:{state:State;animation?:{
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(42,360/300,.1,100);
   camera.position.set(4,3,5);
   const group=new THREE.Group();scene.add(group);sceneRef.current=group;
+  const resize=()=>{const width=Math.max(1,Math.min(360,el.clientWidth));renderer.setSize(width,300);camera.aspect=width/300;camera.updateProjectionMatrix();};
+  const observer=new ResizeObserver(resize);observer.observe(el);resize();
   const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enablePan=false;
   let frame=0;function draw(){controls.update();renderer.render(scene,camera);frame=requestAnimationFrame(draw);}draw();
-  return()=>{cancelAnimationFrame(frame);controls.dispose();group.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();(o.material as THREE.Material).dispose();}});renderer.dispose();renderer.domElement.remove();sceneRef.current=null;};
+  return()=>{observer.disconnect();cancelAnimationFrame(frame);controls.dispose();group.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();(o.material as THREE.Material).dispose();}});renderer.dispose();renderer.domElement.remove();sceneRef.current=null;};
  },[]);
  useEffect(()=>{
   const current=sceneRef.current;if(!current)return;
