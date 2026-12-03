@@ -11,9 +11,10 @@ export default function Pyraminx(){
  const worker=useRef<Worker|null>(null);
  const [depth,setDepth]=useState(15),[nodes,setNodes]=useState(200000),[ms,setMs]=useState(3000);
  const [speed,setSpeed]=useState(400),[playing,setPlaying]=useState(false);
+ const [animation,setAnimation]=useState<{move:string;duration:number}|undefined>();
  const timer=useRef<ReturnType<typeof setInterval>|null>(null);
- function stopPlayback(){if(timer.current!==null)clearInterval(timer.current);timer.current=null;setPlaying(false);}
- function play(){if(!result?.moves?.length)return;cancel();stopPlayback();const moves=[...result.moves];const prefix=history.slice(0,cursor+1);let next=state,i=0;setPlaying(true);timer.current=setInterval(()=>{next=turnPyraminx(next,moves[i++]);prefix.push(next);setHistory([...prefix]);setCursor(prefix.length-1);if(i===moves.length){stopPlayback();setResult(null);}},speed);}
+ function stopPlayback(){if(timer.current!==null)clearInterval(timer.current);timer.current=null;setPlaying(false);setAnimation(undefined);}
+ function play(){if(!result?.moves?.length)return;cancel();stopPlayback();const moves=[...result.moves];const prefix=history.slice(0,cursor+1);let next=state,i=0;setPlaying(true);setAnimation({move:moves[0],duration:speed});timer.current=setInterval(()=>{next=turnPyraminx(next,moves[i++]);prefix.push(next);setHistory([...prefix]);setCursor(prefix.length-1);if(i===moves.length){stopPlayback();setResult(null);}else setAnimation({move:moves[i],duration:speed});},speed);}
  const state=history[cursor];
  function cancel(){worker.current?.terminate();worker.current=null;setBusy(false);}
  useEffect(()=>()=>{worker.current?.terminate();if(timer.current!==null)clearInterval(timer.current);},[]);
@@ -36,7 +37,7 @@ export default function Pyraminx(){
    {vs.map((v,i)=>{const w=vs[(i+1)%3],e=edges.findIndex(pair=>pair.includes(v)&&pair.includes(w)),piece=state.edges[e],a=pts[i],b=pts[(i+1)%3];const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];return <g key={e}><circle cx={mid[0]*.8+center[0]*.2} cy={mid[1]*.8+center[1]*.2} r="13" fill="#222"/><text x={mid[0]*.8+center[0]*.2} y={mid[1]*.8+center[1]*.2+4} fill="white" textAnchor="middle" fontSize="10">{piece.map(k=>vertices[k]).join("")}</text></g>;})}
    <text x={x} y={y+79} textAnchor="middle" fill="#111" fontSize="12">{vs.map(v=>state.axes[v]).join(" · ")}</text></g>;
  });
- return <section><h2>Pyraminx workspace</h2><PyraminxView state={state}/><svg viewBox="0 0 320 290" role="img" aria-label="Pyraminx state diagram" style={{width:"100%",maxWidth:440}}>{faces}</svg>
+ return <section><h2>Pyraminx workspace</h2><PyraminxView state={state} animation={animation}/><svg viewBox="0 0 320 290" role="img" aria-label="Pyraminx state diagram" style={{width:"100%",maxWidth:440}}>{faces}</svg>
  <p role="status">{isPyraminxSolved(state)?"Pyraminx solved":"Pyraminx scrambled"}</p>
  <div>{[...vertices,...vertices.map(v=>v.toLowerCase())].flatMap(v=>[v,v+"'"]).map(m=><button key={m} onClick={()=>change(turnPyraminx(state,m))}>{m}</button>)}</div>
  <button onClick={()=>change(applyPyraminx(state,Array.from({length:10},()=>vertices[Math.floor(Math.random()*4)]+(Math.random()<.5?"'":""))))}>Scramble Pyraminx</button>

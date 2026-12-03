@@ -6,7 +6,7 @@ import {solvedPyraminx,edges} from "./puzzles/pyraminx.mjs";
 type State=ReturnType<typeof solvedPyraminx>;
 const colors=[0xe6ce26,0xd94343,0x30a65c,0x287bd1];
 const vertices=[[1,1,1],[-1,-1,1],[-1,1,-1],[1,-1,-1]].map(p=>new THREE.Vector3(...p as [number,number,number]));
-export default function PyraminxView({state}:{state:State}){
+export default function PyraminxView({state,animation}:{state:State;animation?:{move:string;duration:number}}){
  const host=useRef<HTMLDivElement>(null);
  const sceneRef=useRef<THREE.Group|null>(null);
  useEffect(()=>{
@@ -24,12 +24,16 @@ export default function PyraminxView({state}:{state:State}){
  useEffect(()=>{
   const current=sceneRef.current;if(!current)return;
   const group:THREE.Group=current;
+ const moving:THREE.Mesh[]=[];
+ const vertex=animation?"ULRB".indexOf(animation.move[0].toUpperCase()):-1;
+ const axis=vertex>=0?vertices[vertex].clone().normalize():new THREE.Vector3(0,1,0);
   for(const child of [...group.children]){group.remove(child);if(child instanceof THREE.Mesh){child.geometry.dispose();(child.material as THREE.Material).dispose();}}
   function tile(points:THREE.Vector3[],color:number){
    const mid=points.reduce((a,p)=>a.add(p),new THREE.Vector3()).multiplyScalar(1/3);
    const pos=points.flatMap(p=>p.clone().lerp(mid,.035).toArray());
    const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));geometry.computeVertexNormals();
-   group.add(new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide})));
+   const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));group.add(mesh);
+   if(vertex>=0&&mid.dot(vertices[vertex])>(animation!.move[0]===animation!.move[0].toLowerCase()?1.5:0.2))moving.push(mesh);
   }
   for(let face=0;face<4;face++){
    const ids=[0,1,2,3].filter(v=>v!==face),[a,b,c]=ids.map(v=>vertices[v]);
@@ -43,6 +47,12 @@ export default function PyraminxView({state}:{state:State}){
     if(i+j<2){const v=ids[i===1?1:j===1?2:0];tile([p(i+1,j),p(i+1,j+1),p(i,j+1)],colors[vertexSticker(v,face,state.axes[v])]);}
    }
   }
- },[state]);
+ if(!animation||vertex<0)return;
+ const others=[0,1,2,3].filter(k=>k!==vertex);if(vertex%2)others.reverse();
+ const sign=Math.sign(axis.dot(vertices[others[0]].clone().cross(vertices[others[1]])))*(animation.move.endsWith("'")?-1:1);
+ const start=performance.now();let frame=0;
+ function animate(now:number){const t=Math.min(1,(now-start)/animation!.duration);for(const mesh of moving)mesh.quaternion.setFromAxisAngle(axis,sign*2*Math.PI/3*t*t*(3-2*t));if(t<1)frame=requestAnimationFrame(animate);}
+ frame=requestAnimationFrame(animate);return()=>cancelAnimationFrame(frame);
+ },[state,animation]);
  return <div ref={host} aria-label="Interactive 3D Pyraminx" style={{maxWidth:"100%",overflow:"hidden"}}/>;
 }
