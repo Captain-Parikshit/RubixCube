@@ -14,7 +14,7 @@ extern "C" {
 unsigned char* solver_input(){return input.data();}
 int solver_run(int size,int dfs,int nodes,int depth,int ms){
  result=cubemind::Result{};
- if(dfs<0||dfs>6||size<2||size>3||nodes<1||nodes>(dfs==6||dfs==5?10000000:200000)||depth<0||depth>30||ms<0)return 6;
+ if(dfs<0||dfs>6||size<2||size>3||nodes<1||nodes>(dfs==6||dfs==5?10000000:1000000)||depth<0||depth>30||ms<0)return 6;
  if(dfs==6&&size!=3)return 6;
  cubemind::Cube cube(size);auto state=cube.initial();int counts[6]={};
  for(size_t i=0;i<state.size();++i){int c=input[i];if(c>5)return 6;state[i].color=c;++counts[c];}
