@@ -13,13 +13,18 @@ test("solve all retains scramble and selected solution plays",async({page})=>{
  await expect(page.getByText("Verified solution",{exact:true})).toBeVisible();
  await page.getByRole("button",{name:"Play solution",exact:true}).click();
  await expect(status(page)).toContainText("Solved");
+ await expect(page.locator(".benchmark tbody tr")).toHaveCount(5);
  await page.getByRole("button",{name:"Previous move",exact:true}).click();
  await expect(status(page)).toContainText("Scrambled");
  await expect(page.getByRole("button",{name:"Previous move",exact:true})).toBeDisabled();
  await page.getByRole("button",{name:"Next move",exact:true}).click();
  await expect(status(page)).toContainText("Solved");
- await page.getByRole("button",{name:"Undo",exact:true}).click();
- await expect(status(page)).toContainText("Scrambled");
+ await page.locator(".algorithm-card").filter({hasText:"DFS"}).click();
+ await page.getByRole("button",{name:"Apply solution",exact:true}).click();
+ await expect(status(page)).toContainText("Solved");
+ await expect(page.locator(".benchmark tbody tr")).toHaveCount(5);
+ await page.getByRole("button",{name:"R",exact:true}).click();
+ await expect(page.locator(".benchmark tbody tr")).toHaveCount(0);
 });
 test("comparison exports and invalidates on changes",async({page})=>{
  await page.goto("./");
