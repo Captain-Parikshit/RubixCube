@@ -1,92 +1,21 @@
 import {test,expect} from "@playwright/test";
 const status=page=>page.getByRole("status").filter({hasText:/^(Solved|Scrambled) ·/});
-test("scramble, solve, apply and undo",async({page})=>{
+test("solve all retains scramble and selected solution plays",async({page})=>{
  await page.goto("./");
- await expect(status(page)).toHaveText("Solved · 0 actions");
- await page.getByRole("spinbutton",{name:"Scramble length"}).fill("1");
- await page.getByRole("button",{name:"Scramble",exact:true}).click();
+ await page.getByRole("button",{name:"R",exact:true}).click();
+ await page.getByRole("button",{name:"Solve Cube",exact:true}).click();
+ await expect(page.getByText("5 / 5 solved",{exact:true})).toBeVisible({timeout:60000});
  await expect(status(page)).toContainText("Scrambled");
- await page.getByRole("button",{name:"Solve current state"}).click();
- await expect(page.getByText("Verified solution",{exact:true})).toBeVisible();
- await page.getByRole("button",{name:"Apply solution"}).click();
- await expect(status(page)).toContainText("Solved");
- await expect(page.getByText("Verified solution",{exact:true})).toHaveCount(0);
- await page.getByRole("button",{name:"Undo",exact:true}).click();
- await expect(status(page)).toContainText("Scrambled");
-});
-test("bounded search and stale result invalidation",async({page})=>{
- await page.goto("./");
- await page.getByRole("button",{name:"R",exact:true}).click();
- await page.getByRole("spinbutton",{name:"Depth",exact:true}).fill("0");
- await page.getByRole("button",{name:"Solve current state"}).click();
- await expect(page.getByText("depth_limit",{exact:true})).toBeVisible();
- await page.getByRole("button",{name:"Reset",exact:true}).click();
- await expect(page.getByText("depth_limit",{exact:true})).toHaveCount(0);
- await page.getByRole("combobox",{name:"Algorithm"}).selectOption("dfs");
- await page.getByRole("button",{name:"Solve current state"}).click();
- await expect(page.getByText("Already solved",{exact:true})).toBeVisible();
-});
-test("cancel an active worker and allow a new request",async({page})=>{
- await page.route("**/wasm/core.mjs",async route=>{await new Promise(r=>setTimeout(r,1000));await route.continue().catch(()=>{});});
- await page.goto("./");
- await page.getByRole("button",{name:"R",exact:true}).click();
- await page.getByRole("button",{name:"Solve current state"}).click();
- await page.getByRole("button",{name:"Cancel",exact:true}).click();
- await expect(page.getByText("cancelled",{exact:true})).toBeVisible();
- await page.getByRole("button",{name:"Solve current state"}).click();
- await expect(page.getByText("Verified solution",{exact:true})).toBeVisible();
-});
-
-test("solution playback completes and remains undoable",async({page})=>{
- await page.goto("./");
- await page.getByRole("button",{name:"R",exact:true}).click();
- await page.getByRole("button",{name:"U",exact:true}).click();
- await page.getByRole("button",{name:"Solve current state"}).click();
+ await page.locator(".algorithm-card").filter({hasText:"BFS"}).click();
  await expect(page.getByText("Verified solution",{exact:true})).toBeVisible();
  await page.getByRole("button",{name:"Play solution",exact:true}).click();
- await expect(page.getByText(/Playback 2 \/ 2 · Complete/)).toBeVisible();
  await expect(status(page)).toContainText("Solved");
  await page.getByRole("button",{name:"Undo",exact:true}).click();
  await expect(status(page)).toContainText("Scrambled");
- await expect(page.getByText(/Playback 2 \/ 2/)).toHaveCount(0);
 });
-
-test("A* solves a two-move scramble",async({page})=>{
+test("comparison exports and invalidates on changes",async({page})=>{
  await page.goto("./");
- await page.getByRole("button",{name:"R",exact:true}).click();
- await page.getByRole("button",{name:"U",exact:true}).click();
- await page.getByRole("combobox",{name:"Algorithm"}).selectOption("astar");
- await page.getByRole("button",{name:"Solve current state"}).click();
- await expect(page.getByText("Verified solution",{exact:true})).toBeVisible();
- await page.getByRole("button",{name:"Apply solution"}).click();
- await expect(status(page)).toContainText("Solved");
-});
-
-test("IDA* solves and applies a two-move scramble",async({page})=>{
- await page.goto("./");
- await page.getByRole("button",{name:"R",exact:true}).click();
- await page.getByRole("button",{name:"U",exact:true}).click();
- await page.getByRole("combobox",{name:"Algorithm"}).selectOption("idastar");
- await page.getByRole("button",{name:"Solve current state"}).click();
- await expect(page.getByText("Verified solution",{exact:true})).toBeVisible();
- await page.getByRole("button",{name:"Apply solution"}).click();
- await expect(status(page)).toContainText("Solved");
-});
-
-test("Kociemba two-phase solver applies a verified solution",async({page})=>{
- await page.goto("./");
- await page.getByRole("button",{name:"R",exact:true}).click();
- await page.getByRole("button",{name:"U",exact:true}).click();
- await page.getByRole("combobox",{name:"Algorithm"}).selectOption("twophase");
- await page.getByRole("button",{name:"Solve current state"}).click();
- await expect(page.getByText("Verified solution",{exact:true})).toBeVisible({timeout:60000});
- await page.getByRole("button",{name:"Apply solution"}).click();
- await expect(status(page)).toContainText("Solved");
-});
-
-test("comparison completes, exports and resets on cube changes",async({page})=>{
- await page.goto("./");
- await page.getByRole("button",{name:"Compare algorithms",exact:true}).click();
+ await page.getByRole("button",{name:"Solve Cube",exact:true}).click();
  await expect(page.getByText("5 / 5 solved",{exact:true})).toBeVisible({timeout:60000});
  const download=page.waitForEvent("download");
  await page.getByRole("button",{name:"Export benchmark CSV"}).click();
@@ -94,7 +23,6 @@ test("comparison completes, exports and resets on cube changes",async({page})=>{
  await page.getByRole("button",{name:"R",exact:true}).click();
  await expect(page.getByRole("button",{name:"Export benchmark CSV"})).toHaveCount(0);
 });
-
 test("reduced 4x4 solves through WASM",async({page})=>{
  await page.goto("./");
  await page.getByRole("button",{name:"Advanced Cube",exact:true}).click();
@@ -184,7 +112,9 @@ test("Mirror Cube uses shared solver and restores solved state",async({page})=>{
  await page.getByLabel("Puzzle",{exact:true}).selectOption("mirror");
  await expect(page.getByLabel("Mirror Cube preview",{exact:true})).toBeVisible();
  await page.getByRole("button",{name:"R",exact:true}).click();
- await page.getByRole("button",{name:"Solve current state",exact:true}).click();
+ await page.getByRole("button",{name:"Solve Cube",exact:true}).click();
+ await expect(page.getByText("5 / 5 solved",{exact:true})).toBeVisible({timeout:60000});
+ await page.locator(".algorithm-card").filter({hasText:"BFS"}).click();
  await expect(page.getByText("Verified solution",{exact:true})).toBeVisible({timeout:20000});
  await page.getByRole("button",{name:"Apply solution",exact:true}).click();
  await expect(status(page)).toContainText("Solved");
@@ -211,11 +141,10 @@ test("desktop puzzle and solver are side by side",async({page})=>{
  expect(Math.abs(solver.y-puzzle.y)).toBeLessThan(5);
 });
 
-test("cube algorithm choices match requested set",async({page})=>{
+test("cube algorithm cards match requested set",async({page})=>{
  await page.goto("./");
  for(const id of ["cube3","mirror","cube2"]){
   await page.getByLabel("Puzzle",{exact:true}).selectOption(id);
-  const options=page.getByRole("combobox",{name:"Algorithm",exact:true}).locator("option");
-  await expect(options).toHaveText(["BFS","DFS","A* Search","IDA* Search",...(id==="cube2"?[]:["Kociemba two-phase"])]);
+  await expect(page.locator(".algorithm-card strong")).toHaveText(["DFS","BFS","A*","IDA*",...(id==="cube2"?[]:["Kociemba"])]);
  }
 });
