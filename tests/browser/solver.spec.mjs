@@ -169,7 +169,9 @@ test("TPR solves a deterministic mixed 4x4 scramble",async({page})=>{
  for(const move of ["Rw","Uw","Fw","Lw","Dw","Bw","Rw","Fw","Uw","Lw"])await page.getByRole("button",{name:move,exact:true}).click();
  await page.getByLabel("Time limit (ms)",{exact:true}).fill("30000");
  await page.getByRole("button",{name:"Solve full 4×4",exact:true}).click();
- await expect(page.getByText(/Verified solution TPR verified/)).toBeVisible({timeout:90000});
+ await expect(page.getByRole("button",{name:"Cancel",exact:true})).toBeDisabled({timeout:90000});
+ console.log("TPR status: "+await page.locator(".solver-controls").innerText());
+ await expect(page.getByText(/Verified solution TPR verified/)).toBeVisible();
  await page.getByRole("button",{name:"Apply solution",exact:true}).click();
  await expect(status(page)).toContainText("Solved");
 });

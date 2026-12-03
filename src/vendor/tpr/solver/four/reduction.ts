@@ -275,6 +275,7 @@ export function createReductionSolver(
       const shortest = phase1[rankMask24(start)];
       const wingParity = parity(cube.wp);
       const search = (mask: number, togo: number, depth: number, last: number) => {
+        if (stopped()) return;
         if (togo === 0) {
           const centres = replaySlots(cube.centres, CENTRE_MOVES, path, depth, buffers);
           let p = wingParity;
@@ -310,7 +311,7 @@ export function createReductionSolver(
         if (first.bound > total || seconds.length >= keep2 || stopped()) break;
         const length = total - first.moves.length;
         const search = (index: number, togo: number, depth: number, last: number): void => {
-          if (seconds.length >= keep2) return;
+          if (seconds.length >= keep2 || stopped()) return;
           if (togo === 0) {
             if (!wingsReady(replaySlots(first.cube.wp, WING_MOVES, path, depth, buffers))) return;
             const after = replay(first.cube, path.subarray(0, depth));
@@ -412,12 +413,12 @@ export function createReductionSolver(
     for (const { candidate, moves } of reductions) {
       const reduced = replay(candidate.cube, moves);
       const finish = solve3(as3x3(reduced), {
-        maxLength: 18,
+        maxLength: 30,
         timeLimitMs: finishTimeMs,
         directions: 6,
         shouldStop: stopped,
       }).moves;
-      if (finish === undefined) return { moves: undefined, phases: [] };
+      if (finish === undefined) { if (stopped()) break; continue; }
       const solution = simplifyLayerTurns(
         [
           ...[...candidate.moves, ...moves].map((m) => MOVES[m]),
