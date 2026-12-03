@@ -15,6 +15,7 @@ struct Cube {
  for(int i=0;i<size;++i)for(int j=0;j<size;++j){Sticker s{};s.color=f;s.p[axis]=sign>0?size-1:0;s.p[a]=i;s.p[b]=j;s.n[axis]=sign;out.push_back(s);}}
  return out;
  }
+ bool redundant(int previous,int next)const{return previous>=0&&previous/3==next/3;}
  std::vector<int> moves(const State&)const{std::vector<int> out;for(int i=0;i<18;++i)out.push_back(i);return out;}
  State apply(State state,int move)const{
  if(move<0||move>=18)throw std::invalid_argument("invalid move");

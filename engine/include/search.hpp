@@ -33,11 +33,16 @@ template<class Model> Result search(const Model& model,const typename Model::Sta
   ++r.expanded;
   for(int move:model.moves(current.state)){
    if(elapsed()>=lim.milliseconds)return finish("timeout");
+   
    State next=model.apply(current.state,move);auto key=model.key(next);auto it=best.find(key);
    if(it!=best.end()&&it->second<=current.depth+1)continue;
    if(nodes.size()>=lim.nodes)return finish("node_limit");
    best[key]=current.depth+1;
    nodes.push_back({std::move(next),i,move,current.depth+1});frontier.push_back(nodes.size()-1);++r.visited;
+   if(!dfs&&model.solved(nodes.back().state)){
+    size_t j=nodes.size()-1;while(j){r.moves.push_back(nodes[j].move);j=nodes[j].parent;}
+    std::reverse(r.moves.begin(),r.moves.end());return finish("solved");
+   }
   }
  }
  return finish(cutoff?"depth_limit":"exhausted");
