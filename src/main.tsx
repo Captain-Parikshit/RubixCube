@@ -1,3 +1,4 @@
+import {mirrorPieceDimensions,mirrorWidths} from "./puzzles/mirror.mjs";
 import Pyraminx from "./Pyraminx";
 import type {ReactElement} from "react";
 import {useState,useEffect,useReducer,useRef} from "react";
@@ -28,7 +29,7 @@ function reducer(h:History,a:Action):History{
  }
 }
 type Turn={move:string;started:number;duration:number};
-function Cube({state,turn}:{state:State;turn:Turn|null}) {
+function Cube({state,turn,mirror=false}:{state:State;turn:Turn|null;mirror?:boolean}) {
  const size=state.size;
  const pieces:ReactElement[]=[],moving:ReactElement[]=[];
  const pivot=useRef<Group>(null);
@@ -45,11 +46,13 @@ function Cube({state,turn}:{state:State;turn:Turn|null}) {
  for(let x=0;x<size;x++)for(let y=0;y<size;y++)for(let z=0;z<size;z++){
  if(x!==0&&x!==size-1&&y!==0&&y!==size-1&&z!==0&&z!==size-1)continue;
  const colors=materialColors(state,x,y,z);
- (geometry&&inLayer(geometry,[x,y,z])?moving:pieces).push(<mesh key={x+","+y+","+z} position={[(x-(size-1)/2)*1.02,(y-(size-1)/2)*1.02,(z-(size-1)/2)*1.02]}><boxGeometry args={[.96,.96,.96]}/>{colors.map((color,i)=><meshStandardMaterial key={i} attach={"material-"+i} color={color}/>)}</mesh>);
+ const dims=mirror?mirrorPieceDimensions(state.stickers.filter(s=>s.p[0]===x&&s.p[1]===y&&s.p[2]===z)):[1,1,1];
+ const pos:[number,number,number]=mirror?[x,y,z].map((v,i)=>mirrorWidths[i].slice(0,v).reduce((a,b)=>a+b,0)+mirrorWidths[i][v]/2-1.5) as [number,number,number]:[(x-(size-1)/2)*1.02,(y-(size-1)/2)*1.02,(z-(size-1)/2)*1.02];
+ (geometry&&inLayer(geometry,[x,y,z])?moving:pieces).push(<mesh key={x+","+y+","+z} position={pos}><boxGeometry args={mirror?[dims[0]-.04,dims[1]-.04,dims[2]-.04]:[.96,.96,.96]}/>{colors.map((color,i)=><meshStandardMaterial key={i} attach={"material-"+i} color={mirror?"#b9bdc4":color} metalness={mirror?.65:0} roughness={mirror?.35:.7}/>)}</mesh>);
  }
  return <group scale={3/size}>{pieces}<group ref={pivot}>{moving}</group></group>;
 }
-function Workspace({size,quality}:{size:number;quality:string}){
+function Workspace({size,quality,mirror=false}:{size:number;quality:string;mirror?:boolean}){
  const [h,dispatch]=useReducer(reducer,size,initial);
  const [length,setLength]=useState(10);
  const [wide,setWide]=useState(false);
@@ -108,7 +111,7 @@ function Workspace({size,quality}:{size:number;quality:string}){
  };
  window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler);
  },[size,wide]);
- return <><div ref={viewport} className="viewport"><Canvas camera={{position:[6,5,7],fov:45}} dpr={quality==="Low"?1:quality==="High"?[1,2]:[1,1.5]}><ambientLight intensity={1.5}/><directionalLight position={[5,8,6]} intensity={2}/><Cube state={h.state} turn={turn?.state===h.state&&activePlayback?.running?turn:null}/><OrbitControls enablePan={false}/></Canvas><button className="expand" onClick={()=>void fullscreen()}>Full screen / exit</button></div>
+ return <><div ref={viewport} className="viewport" aria-label={mirror?"Mirror Cube preview":"Cube preview"}><Canvas camera={{position:[6,5,7],fov:45}} dpr={quality==="Low"?1:quality==="High"?[1,2]:[1,1.5]}><ambientLight intensity={1.5}/><directionalLight position={[5,8,6]} intensity={2}/><Cube mirror={mirror} state={h.state} turn={turn?.state===h.state&&activePlayback?.running?turn:null}/><OrbitControls enablePan={false}/></Canvas><button className="expand" onClick={()=>void fullscreen()}>Full screen / exit</button></div>
  <p role="status">{isSolved(h.state)?"Solved":"Scrambled"} · {h.past.length} actions</p>
  <div className="controls"><label>Scramble length <input type="number" min={1} max={100} value={length} onChange={e=>setLength(Number(e.target.value))}/></label><button disabled={!Number.isInteger(length)||length<1||length>100} onClick={()=>dispatch({type:"scramble",moves:scramble(size,length)})}>Scramble</button><button disabled={!h.past.length} onClick={()=>dispatch({type:"undo"})}>Undo</button><button disabled={!h.future.length} onClick={()=>dispatch({type:"redo"})}>Redo</button><button onClick={()=>dispatch({type:"reset"})}>Reset</button></div>
  {h.notation.length>0&&<p className="notation">{h.notation.join(" ")}</p>}
@@ -125,6 +128,6 @@ function App(){
  const [quality,setQuality]=useState("Medium");
  const puzzle=puzzles.find(p=>p.id===id)!;
  function changeSection(s:string){setSection(s);setId(s==="solver"?"cube3":"cube4");}
- return <main><header><h1>CubeMind</h1><span>Twisty puzzle algorithm lab</span></header><nav><button onClick={()=>changeSection("solver")} aria-pressed={section==="solver"}>Cube Solver</button><button onClick={()=>changeSection("advanced")} aria-pressed={section==="advanced"}>Advanced Cube</button></nav><div className="workspace"><section><label>Puzzle <select aria-label="Puzzle" value={id} onChange={e=>setId(e.target.value)}>{puzzles.filter(p=>p.section===section).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>{id==="pyraminx"?<Pyraminx/>:puzzle.size>0?<Workspace key={id} size={puzzle.size} quality={quality}/>:<p>Geometry implementation pending.</p>}<label>Graphics quality <select value={quality} onChange={e=>setQuality(e.target.value)}>{["Low","Medium","High"].map(q=><option key={q}>{q}</option>)}</select></label></section><aside><h2>{puzzle.name}</h2><h3>Planned algorithms</h3>{algorithms(id).map(a=><div className="algorithm" key={a}>{a}<small>Pending</small></div>)}<p>State-driven cube preview. Bounded BFS/DFS/IDDFS/Bidirectional BFS/A*/IDA* available for 2×2 and 3×3. Experimental two-phase solving is available for 3×3; deeper scrambles may exceed limits.</p></aside></div></main>;
+ return <main><header><h1>CubeMind</h1><span>Twisty puzzle algorithm lab</span></header><nav><button onClick={()=>changeSection("solver")} aria-pressed={section==="solver"}>Cube Solver</button><button onClick={()=>changeSection("advanced")} aria-pressed={section==="advanced"}>Advanced Cube</button></nav><div className="workspace"><section><label>Puzzle <select aria-label="Puzzle" value={id} onChange={e=>setId(e.target.value)}>{puzzles.filter(p=>p.section===section).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>{id==="pyraminx"?<Pyraminx/>:puzzle.size>0?<Workspace key={id} size={puzzle.size} quality={quality} mirror={id==="mirror"}/>:<p>Geometry implementation pending.</p>}<label>Graphics quality <select value={quality} onChange={e=>setQuality(e.target.value)}>{["Low","Medium","High"].map(q=><option key={q}>{q}</option>)}</select></label></section><aside><h2>{puzzle.name}</h2><h3>Planned algorithms</h3>{algorithms(id).map(a=><div className="algorithm" key={a}>{a}<small>Pending</small></div>)}<p>State-driven cube preview. Bounded BFS/DFS/IDDFS/Bidirectional BFS/A*/IDA* available for 2×2 and 3×3. Experimental two-phase solving is available for 3×3; deeper scrambles may exceed limits.</p></aside></div></main>;
 }
 createRoot(document.getElementById("root")!).render(<App/>);

@@ -178,3 +178,14 @@ test("Pyraminx worker honors configured depth",async({page})=>{
  await page.getByRole("button",{name:"Solve Pyraminx",exact:true}).click();
  await expect(page.getByText("depth_limit",{exact:true})).toBeVisible();
 });
+
+test("Mirror Cube uses shared solver and restores solved state",async({page})=>{
+ await page.goto("/");
+ await page.getByLabel("Puzzle",{exact:true}).selectOption("mirror");
+ await expect(page.getByLabel("Mirror Cube preview",{exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"R",exact:true}).click();
+ await page.getByRole("button",{name:"Solve",exact:true}).click();
+ await expect(page.getByText("Verified solution",{exact:true})).toBeVisible({timeout:20000});
+ await page.getByRole("button",{name:"Apply solution",exact:true}).click();
+ await expect(status(page)).toContainText("Solved");
+});
