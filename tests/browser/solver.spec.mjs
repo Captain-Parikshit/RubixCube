@@ -184,7 +184,7 @@ test("Mirror Cube uses shared solver and restores solved state",async({page})=>{
  await page.getByLabel("Puzzle",{exact:true}).selectOption("mirror");
  await expect(page.getByLabel("Mirror Cube preview",{exact:true})).toBeVisible();
  await page.getByRole("button",{name:"R",exact:true}).click();
- await page.getByRole("button",{name:"Solve",exact:true}).click();
+ await page.getByRole("button",{name:"Solve current state",exact:true}).click();
  await expect(page.getByText("Verified solution",{exact:true})).toBeVisible({timeout:20000});
  await page.getByRole("button",{name:"Apply solution",exact:true}).click();
  await expect(status(page)).toContainText("Solved");

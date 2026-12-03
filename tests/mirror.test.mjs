@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {mirrorWidths,mirrorPieceDimensions,mirrorPieceGeometry} from "../src/puzzles/mirror.mjs";
-import {solved,applyMove} from "../src/puzzles/cube.mjs";
+import {solved,applyMove,applyMoves,invert} from "../src/puzzles/cube.mjs";
 test("mirror layers have unequal widths and equal total axis length",()=>{
  for(const w of mirrorWidths){assert.equal(new Set(w).size,3);assert.ok(Math.abs(w.reduce((a,b)=>a+b,0)-3)<1e-9);}
 });
@@ -50,4 +50,15 @@ test("solved cubies meet at common layer boundaries",()=>{
   const a=geometry(p),b=geometry(q);
   assert.ok(Math.abs(a.center[axis]+a.dimensions[axis]/2-b.center[axis]+b.dimensions[axis]/2)<1e-9);
  }
+});
+
+test("mixed scramble and inverse restore every visible cubie geometry",()=>{
+ const original=solved(3),moves=["R","U","F'","L2","D","B'","R2","U'"];
+ const restored=applyMoves(applyMoves(original,moves),moves.slice().reverse().map(invert));
+ const geometry=state=>{
+  const groups=new Map();
+  for(const s of state.stickers){const k=s.p.join(",");if(!groups.has(k))groups.set(k,[]);groups.get(k).push(s);}
+  return [...groups].map(([k,stickers])=>[k,mirrorPieceGeometry(stickers,stickers[0].p)]).sort((a,b)=>a[0].localeCompare(b[0]));
+ };
+ assert.deepEqual(geometry(restored),geometry(original));
 });
