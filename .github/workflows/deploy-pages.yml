@@ -1,0 +1,33 @@
+name: Deploy verified CubeMind
+on:
+  workflow_dispatch:
+  push:
+    branches: [cubemind-release]
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+concurrency:
+  group: cubemind-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: cubemind-production
+          run-id: 47017963198
+          github-token: ${{ github.token }}
+          path: site
+      - run: test -f site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deployment
