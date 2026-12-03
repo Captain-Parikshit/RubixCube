@@ -5,6 +5,16 @@
 #include <stdexcept>
 namespace cubemind {
 struct Cube {
+ struct Compact {
+  using State=std::string;
+  std::array<std::vector<size_t>,18> permutations;
+  State goal;
+  std::vector<int> moves(const State&)const{std::vector<int> out;for(int i=0;i<18;++i)out.push_back(i);return out;}
+  bool redundant(int previous,int next)const{return previous>=0&&previous/3==next/3;}
+  State apply(const State& state,int move)const{State out=state;for(size_t i=0;i<state.size();++i)out[i]=state[permutations.at(move)[i]];return out;}
+  const State& key(const State& state)const{return state;}
+  bool solved(const State& state)const{return state==goal;}
+ };
  struct Sticker {std::array<int,3> p,n;int color;};
  using State=std::vector<Sticker>;
  int size;
@@ -14,6 +24,12 @@ struct Cube {
  for(int f=0;f<6;++f){int axis=f/2,a=(axis+1)%3,b=(axis+2)%3,sign=f%2?-1:1;
  for(int i=0;i<size;++i)for(int j=0;j<size;++j){Sticker s{};s.color=f;s.p[axis]=sign>0?size-1:0;s.p[a]=i;s.p[b]=j;s.n[axis]=sign;out.push_back(s);}}
  return out;
+ }
+ Compact compact()const{
+  Compact out;auto base=initial();out.goal=key(base);
+  for(size_t i=0;i<base.size();++i)base[i].color=int(i);
+  for(int m=0;m<18;++m){auto k=key(apply(base,m));for(char c:k)out.permutations[m].push_back(size_t(c-'0'));}
+  return out;
  }
  bool redundant(int previous,int next)const{return previous>=0&&previous/3==next/3;}
  std::vector<int> moves(const State&)const{std::vector<int> out;for(int i=0;i<18;++i)out.push_back(i);return out;}

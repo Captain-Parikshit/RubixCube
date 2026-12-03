@@ -26,7 +26,7 @@ int solver_run(int size,int dfs,int nodes,int depth,int ms){
    result=cubemind::twoPhaseSolve(cube,state,first,second,limits);
   }catch(const std::invalid_argument&){return 6;}
   catch(const std::out_of_range&){return 6;}
- }else result=dfs==5?cubemind::idastar(cube,state,limits):dfs==4?cubemind::astar(cube,state,limits):dfs==3?cubemind::bidirectional(cube,state,limits):dfs==2?cubemind::iddfs(cube,state,limits):cubemind::search(cube,state,dfs==1,limits);
+ }else result=dfs==5?cubemind::idastar(cube,state,limits):dfs==4?cubemind::astar(cube,state,limits):dfs==3?cubemind::bidirectional(cube,state,limits):dfs==2?cubemind::iddfs(cube,state,limits):cubemind::search(cube.compact(),cube.key(state),dfs==1,limits);
  if(result.status=="invalid")return 6;
  if(result.status=="solved")return 0;
  if(result.status=="timeout")return 1;

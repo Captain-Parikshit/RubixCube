@@ -6,9 +6,13 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <type_traits>
+#include <utility>
 namespace cubemind {
 struct Limits {size_t nodes=100000; size_t depth=8; double milliseconds=3000;};
 struct Result {std::string status="exhausted"; std::vector<int> moves; size_t visited=0,expanded=0; double ms=0;};
+template<class M,class=void> struct HasRedundant:std::false_type{};
+template<class M> struct HasRedundant<M,std::void_t<decltype(std::declval<const M&>().redundant(0,0))>>:std::true_type{};
 template<class Model> Result search(const Model& model,const typename Model::State& start,bool dfs,Limits lim={}){
  using State=typename Model::State;
  struct Node{State state;size_t parent;int move;size_t depth;};
@@ -33,7 +37,9 @@ template<class Model> Result search(const Model& model,const typename Model::Sta
   ++r.expanded;
   for(int move:model.moves(current.state)){
    if(elapsed()>=lim.milliseconds)return finish("timeout");
-   
+   if constexpr(HasRedundant<Model>::value){
+    if(model.redundant(current.move,move))continue;
+   }
    State next=model.apply(current.state,move);auto key=model.key(next);auto it=best.find(key);
    if(it!=best.end()&&it->second<=current.depth+1)continue;
    if(nodes.size()>=lim.nodes)return finish("node_limit");
