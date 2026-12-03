@@ -33,3 +33,7 @@ CUBEMIND_PRODUCTION=1 npm run test:browser
 CI builds the WebAssembly engine before packaging the production site. The cubemind-production artifact contains the static site including its WASM assets. The /RubixCube/ base is intended for GitHub Pages project hosting; use / for root-domain hosting. No public deployment is enabled by these checks.
 
 The 4×4 solver is bounded and may fail on deep scrambles. Mirror geometry and Pyraminx animation are experimental.
+
+### Optional public deployment
+
+The manual Deploy CubeMind workflow is restricted to cubemind-foundation and requires the input DEPLOY. Before enabling it, verify that repository Pages is not hosting another project. GitHub requires workflow_dispatch workflows to exist on the default branch before manual dispatch is available; this branch does not modify the default branch or Pages settings. The production artifact can be downloaded and hosted separately without replacing an existing site.
